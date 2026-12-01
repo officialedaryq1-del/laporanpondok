@@ -1447,22 +1447,46 @@
       };
     }
 
-    function getRekapKebersihanData() {
+   function getRekapKebersihanData() {
   if (!kamarData || kamarData.length === 0 || !kebersihanData) return [];
-  
-  // Filter berdasarkan bulan yang dipilih di halaman
-  const filteredLaporan = kebersihanData.filter(l => {
-    if(!l.tanggal) return false;
-    return l.tanggal.startsWith(selectedBulan); 
-  });
+
+  // Hitung string bulan sebelumnya (YYYY-MM)
+  const [yr, mo] = selectedBulan.split('-').map(Number);
+  let prevYr = yr;
+  let prevMo = mo - 1;
+  if (prevMo === 0) {
+    prevMo = 12;
+    prevYr--;
+  }
+  const prevBulan = `${prevYr}-${String(prevMo).padStart(2, '0')}`;
+
+  // Filter laporan bulan ini & bulan sebelumnya
+  const filteredLaporan = kebersihanData.filter(l => l.tanggal && l.tanggal.startsWith(selectedBulan));
+  const filteredLaporanPrev = kebersihanData.filter(l => l.tanggal && l.tanggal.startsWith(prevBulan));
 
   let mapped = kamarData.map(k => {
-    const riwayat = filteredLaporan.filter(l => l.kamar === k.nama_kamar);
     const asumsiTotalHari = 31;
-    const persentase = Math.max(0, ((asumsiTotalHari - riwayat.length) / asumsiTotalHari) * 100);
+
+    // Bulan ini
+    const riwayat = filteredLaporan.filter(l => l.kamar === k.nama_kamar);
+    const totalKasus = riwayat.length;
+    const persentase = Math.max(0, ((asumsiTotalHari - totalKasus) / asumsiTotalHari) * 100);
+
+    // Bulan sebelumnya
+    const riwayatPrev = filteredLaporanPrev.filter(l => l.kamar === k.nama_kamar);
+    const totalKasusPrev = riwayatPrev.length;
+
+    // Selisih IP berdasarkan total tidak bersih:
+    // Positif = kasus berkurang (kebersihan meningkat)
+    // Negatif = kasus bertambah (kebersihan menurun)
+    // 0 = sama
+    const ipSelisih = totalKasusPrev - totalKasus;
+
     return {
       ...k,
-      totalKasus: riwayat.length,
+      totalKasus: totalKasus,
+      totalKasusPrev: totalKasusPrev,
+      ipSelisih: ipSelisih,
       persentase: persentase,
       riwayatKasus: riwayat
     };
@@ -2371,12 +2395,22 @@ function getRekapPelanggaranData() {
                 } else {
                     riwayatHTML = `<span class="italic text-slate-400 font-bold">Bersih</span>`;
                 }
+
+                // Format tampilan IP berdasarkan selisih kasus tidak bersih
+                let ipHTML = `<span class="text-slate-400 font-bold">-</span>`;
+                if (k.ipSelisih > 0) {
+                    ipHTML = `<span class="text-emerald-600 font-bold">▲ ${k.ipSelisih}</span>`;
+                } else if (k.ipSelisih < 0) {
+                    ipHTML = `<span class="text-rose-600 font-bold">▼ ${Math.abs(k.ipSelisih)}</span>`;
+                }
+
                 kebersihanRowsHTML += `
                 <tr class="hover:bg-slate-50 transition border-b border-slate-200">
                     <td class="border border-slate-300 p-2 text-center font-mono font-bold text-slate-500 w-10">${idx + 1}</td>
                     <td class="border border-slate-300 p-2 font-bold text-slate-900 text-center">${k.nama_kamar}</td>
                     <td class="border border-slate-300 p-2 text-slate-800">${k.wali_halaqoh || '-'}</td>
                     <td class="border border-slate-300 p-2 text-center font-bold ${k.totalKasus > 0 ? 'text-rose-700 bg-rose-50/50' : 'text-emerald-700 bg-emerald-50/50'}">${k.totalKasus} Kali</td>
+                    <td class="border border-slate-300 p-2 text-center font-mono text-[11px] bg-slate-50">${ipHTML}</td>
                     <td class="border border-slate-300 p-2 text-center font-bold ${k.persentase < 70 ? 'text-rose-700 bg-rose-50/50' : 'text-emerald-700 bg-emerald-50/50'}">${k.persentase.toFixed(1)}%</td>
                     <td class="border border-slate-300 p-2 text-[11px] leading-relaxed">${riwayatHTML}</td>
                 </tr>`;
@@ -2404,7 +2438,8 @@ function getRekapPelanggaranData() {
                                         <th style="width: 80px; text-align: center;">NAMA KAMAR</th>
                                         <th style="width: 180px; text-align: left;">WALI HALAQOH</th>
                                         <th style="width: 90px; text-align: center;">TIDAK BERSIH</th>
-                                        <th style="width: 100px; text-align: center;">% KEBERSIHAN</th>
+                                        <th style="width: 65px; text-align: center;">IP</th>
+                                        <th style="width: 95px; text-align: center;">% KEBERSIHAN</th>
                                         <th style="text-align: left;">KETERANGAN / CATATAN KETIDAKBERSIHAN</th>
                                     </tr>
                                 </thead>
@@ -2904,7 +2939,7 @@ function getRekapPelanggaranData() {
             `;
           }
 
-          // --- HALAMAN REKAPITULASI KEBERSIHAN (KHUSUS EXPORT DOCX WORD) ---
+         // --- HALAMAN REKAPITULASI KEBERSIHAN (KHUSUS EXPORT DOCX WORD) ---
     const rekapKebersihanWord = getRekapKebersihanData();
     if (rekapKebersihanWord.length > 0) {
       let rowsKebersihanWord = '';
@@ -2920,15 +2955,24 @@ function getRekapPelanggaranData() {
         } else {
           riwayatHTML = `<i>Bersih</i>`;
         }
+
+        // Format IP untuk Word
+        let ipWordHTML = `<span style="color: #64748b; font-weight: bold;">-</span>`;
+        if (k.ipSelisih > 0) {
+          ipWordHTML = `<span style="color: #059669; font-weight: bold;">&#9650; ${k.ipSelisih}</span>`;
+        } else if (k.ipSelisih < 0) {
+          ipWordHTML = `<span style="color: #e11d48; font-weight: bold;">&#9660; ${Math.abs(k.ipSelisih)}</span>`;
+        }
         
         rowsKebersihanWord += `
           <tr>
             <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 4%; font-weight: bold;">${idx + 1}</td>
             <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 8%; font-weight: bold;">${k.nama_kamar}</td>
             <td style="border: 1px solid #000000; padding: 4px; width: 20%; font-weight: bold;">${k.wali_halaqoh || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 10%; color: ${k.totalKasus > 0 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.totalKasus} Kali</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 10%; color: ${k.persentase < 70 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.persentase.toFixed(1)}%</td>
-            <td style="border: 1px solid #000000; padding: 4px; width: 48%; font-size: 8pt; line-height: 1.3;">${riwayatHTML}</td>
+            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 9%; color: ${k.totalKasus > 0 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.totalKasus} Kali</td>
+            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 6%; background-color: #f8fafc;">${ipWordHTML}</td>
+            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 9%; color: ${k.persentase < 70 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.persentase.toFixed(1)}%</td>
+            <td style="border: 1px solid #000000; padding: 4px; width: 44%; font-size: 8pt; line-height: 1.3;">${riwayatHTML}</td>
           </tr>
         `;
       });
@@ -2972,11 +3016,12 @@ function getRekapPelanggaranData() {
           <thead>
             <tr style="background-color: #f1f5f9; text-align: center; font-weight: bold; font-size: 7.5pt;">
               <th style="border: 1px solid #000000; padding: 4px; width: 4%;">NO</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 10%;">NAMA KAMAR</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 22%;">WALI HALAQOH</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 8%;">TIDAK BERSIH</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 8%;">% KEBERSIHAN</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 48%;">KETERANGAN / CATATAN KETIDAKBERSIHAN</th>
+              <th style="border: 1px solid #000000; padding: 4px; width: 8%;">NAMA KAMAR</th>
+              <th style="border: 1px solid #000000; padding: 4px; width: 20%;">WALI HALAQOH</th>
+              <th style="border: 1px solid #000000; padding: 4px; width: 9%;">TIDAK BERSIH</th>
+              <th style="border: 1px solid #000000; padding: 4px; width: 6%;">IP</th>
+              <th style="border: 1px solid #000000; padding: 4px; width: 9%;">% KEBERSIHAN</th>
+              <th style="border: 1px solid #000000; padding: 4px; width: 44%;">KETERANGAN / CATATAN KETIDAKBERSIHAN</th>
             </tr>
           </thead>
           <tbody>
