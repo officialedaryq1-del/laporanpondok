@@ -1373,7 +1373,6 @@ const [spList, setSpList] = useState<any[]>([]); // Menyimpan opsi SP dinamis
         fetch(`${SUPABASE_URL}/rest/v1/checklist_items?select=*&order=order_num.asc`, { headers: reqHeaders }),
         fetchAllSubmissions(),
         fetch(`${SUPABASE_URL}/rest/v1/daftar_guru?select=*&order=nama_guru.asc`, { headers: reqHeaders }),
-        fetch(`${SUPABASE_URL}/rest/v1/daftar_guru?select=*&order=nama_guru.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/daftar_mapel?select=*&order=nama_mapel.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/wali_kelas?select=*&order=kelas.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/data_santri?select=*&limit=3000`, { headers: reqHeaders }),
