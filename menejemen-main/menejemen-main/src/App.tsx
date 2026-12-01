@@ -1337,6 +1337,30 @@ const [spList, setSpList] = useState<any[]>([]); // Menyimpan opsi SP dinamis
     }
   };
 
+  const fetchAllSubmissions = async (): Promise<Submission[]> => {
+  let all: Submission[] = [];
+  let offset = 0;
+  const batchSize = 1000;
+  let hasMore = true;
+
+  while (hasMore) {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/submissions?select=*&order=id.desc&limit=${batchSize}&offset=${offset}`,
+      { headers: reqHeaders }
+    );
+    if (!res.ok) break;
+    const data = await res.json();
+    if (Array.isArray(data) && data.length > 0) {
+      all = all.concat(data);
+      if (data.length < batchSize) hasMore = false;
+      else offset += batchSize;
+    } else {
+      hasMore = false;
+    }
+  }
+  return all;
+};
+  
   const fetchSupabaseData = async () => {
     setIsLoading(true);
     try {
@@ -1347,7 +1371,9 @@ const [spList, setSpList] = useState<any[]>([]); // Menyimpan opsi SP dinamis
         fetch(`${SUPABASE_URL}/rest/v1/checklist_templates?select=*&order=id.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/checklist_sections?select=*&order=order_num.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/checklist_items?select=*&order=order_num.asc`, { headers: reqHeaders }),
-        fetch(`${SUPABASE_URL}/rest/v1/submissions?select=*&order=id.desc&limit=300`, { headers: reqHeaders }),
+        fetch(`${SUPABASE_URL}/rest/v1/checklist_items?select=*&order=order_num.asc`, { headers: reqHeaders }),
+        fetchAllSubmissions(),
+        fetch(`${SUPABASE_URL}/rest/v1/daftar_guru?select=*&order=nama_guru.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/daftar_guru?select=*&order=nama_guru.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/daftar_mapel?select=*&order=nama_mapel.asc`, { headers: reqHeaders }),
         fetch(`${SUPABASE_URL}/rest/v1/wali_kelas?select=*&order=kelas.asc`, { headers: reqHeaders }),
@@ -1400,9 +1426,8 @@ const [spList, setSpList] = useState<any[]>([]); // Menyimpan opsi SP dinamis
         const data = await itRes.value.json();
         if (Array.isArray(data)) setItems(data);
       }
-      if (subRes.status === 'fulfilled' && subRes.value.ok) {
-        const data = await subRes.value.json();
-        if (Array.isArray(data)) setSubmissions(data);
+      if (subRes.status === 'fulfilled' && Array.isArray(subRes.value)) {
+        setSubmissions(subRes.value);
       }
       if (guruRes.status === 'fulfilled' && guruRes.value.ok) {
         const data = await guruRes.value.json();
