@@ -684,7 +684,7 @@ const filteredRiwayatKebersihan = useMemo(() => {
   };
   
   // --- STATE PELANGGARAN SANTRI ---
-const [pelanggaranSubTab, setPelanggaranSubTab] = useState<'dashboard' | 'input' | 'laporan' | 'santri'>('dashboard');
+const [pelanggaranSubTab, setPelanggaranSubTab] = useState<'dashboard' | 'input' | 'laporan' | 'santri' | 'jamaah'>('dashboard');
 const [laporanPelanggaranSubTab, setLaporanPelanggaranSubTab] = useState<'detail' | 'halaqoh' | 'santri'>('detail');
 const [pelanggaranList, setPelanggaranList] = useState<any[]>([]);
 
@@ -5406,6 +5406,7 @@ const rekapSantriData = useMemo(() => {
                 <button onClick={() => setPelanggaranSubTab('dashboard')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'dashboard' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Dashboard</button>
                 <button onClick={() => setPelanggaranSubTab('input')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'input' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Input Pelanggaran</button>
                 <button onClick={() => setPelanggaranSubTab('laporan')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'laporan' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Laporan & Rekap</button>
+                <button onClick={() => setPelanggaranSubTab('jamaah')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'jamaah' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Jama'ah</button>
   
                 {/* Baris <button> Database Santri telah dihapus dari sini */}
                 </div>
@@ -6367,6 +6368,20 @@ const rekapSantriData = useMemo(() => {
                 
              </div>
           )}
+
+              {/* === KONTEN: JAMA'AH (IFRAME GOOGLE APPS SCRIPT) === */}
+              {pelanggaranSubTab === 'jamaah' && (
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                  <iframe
+                    src="https://script.google.com/macros/s/AKfycbwRHMW2cOFuK5esdytjd8akLS6Fqf1e0uI15DBK7H7VyCijuxl0Crjdu-AXtbC_y7Uk/exec"
+                    title="Jama'ah"
+                    className="w-full border-0 block"
+                    style={{ height: 'calc(100vh - 220px)', minHeight: '600px' }}
+                    loading="lazy"
+                    allow="clipboard-write; fullscreen"
+                  />
+                </div>
+              )}
           
            </div>
           )}
