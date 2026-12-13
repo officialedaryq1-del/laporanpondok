@@ -6269,9 +6269,9 @@ const rekapSantriData = useMemo(() => {
                           </table>
                       </div>
                   </div>
-                )}
+              
 
-                {/* === KONTEN: JAMA'AH (EMBEDDED) === */}
+               {/* === KONTEN: JAMA'AH (EMBEDDED) === */}
               {pelanggaranSubTab === 'jamaah' && (
                 <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden w-full">
                   <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
