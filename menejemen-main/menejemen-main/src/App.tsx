@@ -684,7 +684,7 @@ const filteredRiwayatKebersihan = useMemo(() => {
   };
   
   // --- STATE PELANGGARAN SANTRI ---
-const [pelanggaranSubTab, setPelanggaranSubTab] = useState<'dashboard' | 'input' | 'rekap' | 'jamaah'>('dashboard');
+const [pelanggaranSubTab, setPelanggaranSubTab] = useState<'dashboard' | 'input' | 'laporan' | 'jamaah'>('dashboard');
 const [laporanPelanggaranSubTab, setLaporanPelanggaranSubTab] = useState<'detail' | 'halaqoh' | 'santri'>('detail');
 const [pelanggaranList, setPelanggaranList] = useState<any[]>([]);
 
