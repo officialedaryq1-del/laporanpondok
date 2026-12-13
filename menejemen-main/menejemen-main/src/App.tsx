@@ -684,7 +684,7 @@ const filteredRiwayatKebersihan = useMemo(() => {
   };
   
   // --- STATE PELANGGARAN SANTRI ---
-const [pelanggaranSubTab, setPelanggaranSubTab] = useState<'dashboard' | 'input' | 'laporan' | 'santri'>('dashboard');
+const [pelanggaranSubTab, setPelanggaranSubTab] = useState<'dashboard' | 'input' | 'rekap' | 'jamaah'>('dashboard');
 const [laporanPelanggaranSubTab, setLaporanPelanggaranSubTab] = useState<'detail' | 'halaqoh' | 'santri'>('detail');
 const [pelanggaranList, setPelanggaranList] = useState<any[]>([]);
 
@@ -5406,7 +5406,8 @@ const rekapSantriData = useMemo(() => {
                 <button onClick={() => setPelanggaranSubTab('dashboard')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'dashboard' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Dashboard</button>
                 <button onClick={() => setPelanggaranSubTab('input')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'input' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Input Pelanggaran</button>
                 <button onClick={() => setPelanggaranSubTab('laporan')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'laporan' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Laporan & Rekap</button>
-  
+                <button onClick={() => setPelanggaranSubTab('jamaah')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${pelanggaranSubTab === 'jamaah' ? 'bg-emerald-800 text-white' : 'text-emerald-200 hover:bg-emerald-800/60'}`}>Jama&apos;ah</button>
+                  
                 {/* Baris <button> Database Santri telah dihapus dari sini */}
                 </div>
               </div>
@@ -6268,6 +6269,31 @@ const rekapSantriData = useMemo(() => {
                           </table>
                       </div>
                   </div>
+                )}
+
+                {/* === KONTEN: JAMA'AH (EMBEDDED) === */}
+              {pelanggaranSubTab === 'jamaah' && (
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden w-full">
+                  <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-sm text-slate-800">Jama&apos;ah</h3>
+                      <p className="text-[11px] text-slate-500">Aplikasi / formulir Jama&apos;ah tersemat langsung di halaman ini</p>
+                    </div>
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      Mode Tersemat
+                    </span>
+                  </div>
+
+                  <div className="w-full h-[78vh] min-h-[560px] bg-slate-100">
+                    <iframe
+                      src="https://script.google.com/macros/s/AKfycbwRHMW2cOFuK5esdytjd8akLS6Fqf1e0uI15DBK7H7VyCijuxl0Crjdu-AXtbC_y7Uk/exec"
+                      title="Jama'ah"
+                      className="w-full h-full border-0"
+                      allow="clipboard-write; geolocation"
+                    />
+                  </div>
+                </div>
+              )}
 
                {/* ========================================= */}
                 {/* MODAL DETAIL KASUS PER HALAQOH            */}
