@@ -6278,7 +6278,7 @@ const rekapSantriData = useMemo(() => {
                           </table>
                       </div>
                   </div>
-    )}
+              )}
 
               {/* === KONTEN: JAMA'AH (EMBEDDED) === */}
               {pelanggaranSubTab === 'jamaah' && (
