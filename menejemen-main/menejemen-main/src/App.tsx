@@ -6400,9 +6400,6 @@ const rekapSantriData = useMemo(() => {
                         </div>
                     </div>
                 )}
-                
-             </div>
-          )}
           
            </div>
           )}
