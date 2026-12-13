@@ -6265,34 +6265,35 @@ const rekapSantriData = useMemo(() => {
                                           </td>
                                       </tr>
                                   ))}
-                                 {/* === KONTEN: JAMA'AH (EMBEDDED) === */}
-                                {pelanggaranSubTab === 'jamaah' && (
-                                  <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden w-full">
-                                    <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
-                                      <div>
-                                        <h3 className="font-bold text-sm text-slate-800">Jama&apos;ah</h3>
-                                        <p className="text-[11px] text-slate-500">Aplikasi / formulir Jama&apos;ah tersemat langsung di halaman ini</p>
-                                      </div>
-                                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                        Mode Tersemat
-                                      </span>
-                                    </div>
-                  
-                                    <div className="w-full h-[78vh] min-h-[560px] bg-slate-100">
-                                      <iframe
-                                        src="https://script.google.com/macros/s/AKfycbwRHMW2cOFuK5esdytjd8akLS6Fqf1e0uI15DBK7H7VyCijuxl0Crjdu-AXtbC_y7Uk/exec"
-                                        title="Jama'ah"
-                                        className="w-full h-full border-0"
-                                        allow="clipboard-write; geolocation"
-                                      />
-                                    </div>
-                                  </div>
-                               ))}
                               </tbody>
                           </table>
                       </div>
                   </div>
-          
+                )}
+
+              {/* === KONTEN: JAMA'AH (EMBEDDED) === */}
+              {pelanggaranSubTab === 'jamaah' && (
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden w-full">
+                  <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-sm text-slate-800">Jama&apos;ah</h3>
+                      <p className="text-[11px] text-slate-500">Aplikasi / formulir Jama&apos;ah tersemat langsung di halaman ini</p>
+                    </div>
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      Mode Tersemat
+                    </span>
+                  </div>
+
+                  <div className="w-full h-[78vh] min-h-[560px] bg-slate-100">
+                    <iframe
+                      src="https://script.google.com/macros/s/AKfycbwRHMW2cOFuK5esdytjd8akLS6Fqf1e0uI15DBK7H7VyCijuxl0Crjdu-AXtbC_y7Uk/exec"
+                      title="Jama'ah"
+                      className="w-full h-full border-0"
+                      allow="clipboard-write; geolocation"
+                    />
+                  </div>
+                </div>
+              )}
 
                {/* ========================================= */}
                 {/* MODAL DETAIL KASUS PER HALAQOH            */}
