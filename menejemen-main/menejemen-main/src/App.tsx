@@ -369,7 +369,7 @@ const [inputAsatidzStatus, setInputAsatidzStatus] = useState<Record<string, 'H' 
 const [isSavingAsatidz, setIsSavingAsatidz] = useState(false);
  
   // State khusus E-Kebersihan
-const [kebersihanSubTab, setKebersihanSubTab] = useState<'dashboard' | 'input' | 'riwayat' | 'rekap'>('dashboard');
+const [kebersihanSubTab, setKebersihanSubTab] = useState<'dashboard' | 'input' | 'riwayat' | 'rekap' | 'malam'>('dashboard');
 const [kebersihanFilterMode, setKebersihanFilterMode] = useState<'hari_ini' | 'bulan' | 'rentang'>('hari_ini');
 const [kebersihanBulan, setKebersihanBulan] = useState<string>(() => new Date().toISOString().slice(0, 7));
 const [kebersihanStartDate, setKebersihanStartDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
@@ -4470,6 +4470,14 @@ const rekapSantriData = useMemo(() => {
                   >
                     Laporan Rekap
                   </button>
+                  <button
+                    onClick={() => setKebersihanSubTab('malam')}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                      kebersihanSubTab === 'malam' ? 'bg-white text-emerald-700 shadow-sm' : 'text-emerald-100 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    Kebersihan Malam
+                  </button>
                 </div>
               </div>
 
@@ -5095,7 +5103,7 @@ const rekapSantriData = useMemo(() => {
                       <p>Periode Pemeriksaan: {rekapStartDate.split('-').reverse().join('/')} s/d {rekapEndDate.split('-').reverse().join('/')}</p>
                     </div>
                   </div>
-
+                  
                   {/* --- HEADER & TOMBOL CETAK (Sembunyikan saat cetak) --- */}
                   <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm print:hidden">
                     <h3 className="font-bold text-sm text-slate-800">Data Rekapitulasi Kebersihan</h3>
@@ -5244,6 +5252,31 @@ const rekapSantriData = useMemo(() => {
                   })()}
                 </div>
               )}
+
+              
+                  {/* === KONTEN 5: KEBERSIHAN MALAM (EMBEDDED) === */}
+                  {kebersihanSubTab === 'malam' && (
+                    <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden w-full">
+                      <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                        <div>
+                          <h3 className="font-bold text-sm text-slate-800">Kebersihan Malam</h3>
+                          <p className="text-[11px] text-slate-500">Formulir / aplikasi kebersihan malam tersemat langsung di halaman ini</p>
+                        </div>
+                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                          Mode Tersemat
+                        </span>
+                      </div>
+                  
+                      <div className="w-full h-[78vh] min-h-[560px] bg-slate-100">
+                        <iframe
+                          src="https://script.google.com/macros/s/AKfycbyMhqRjYT-YPCuisAGFOeqA6zETrO3OHth9wh4Cl3L0gz884OMACyiuRhu8oS5EmlStwg/exec"
+                          title="Kebersihan Malam"
+                          className="w-full h-full border-0"
+                          allow="clipboard-write; geolocation"
+                        />
+                      </div>
+                    </div>
+                  )}
               
               {/* MODAL EDIT LAPORAN KEBERSIHAN */}
               {isEditKebersihanModalOpen && (
