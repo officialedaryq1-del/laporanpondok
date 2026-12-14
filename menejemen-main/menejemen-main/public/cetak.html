@@ -8,8 +8,9 @@
   <!-- Tailwind CSS untuk Tampilan Browser -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Library html2pdf untuk Ekspor PDF Langsung -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- Library html2canvas + jsPDF untuk Ekspor PDF (1 halaman dokumen = 1 halaman PDF) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -65,6 +66,23 @@
       page-break-before: always !important;
       break-before: page !important;
       clear: both;
+    }
+
+    /* Padanan @media print untuk render PDF: area isi = A4 landscape dikurangi margin @page (277mm x 194mm) */
+    .pdf-sheet {
+      width: 277mm !important;
+      min-width: 277mm !important;
+      max-width: none !important;
+      min-height: 194mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      box-sizing: border-box !important;
+      background: #ffffff !important;
+      color: #000000;
+      font-family: 'Times New Roman', Times, serif;
     }
 
     .kop-border {
@@ -2531,82 +2549,108 @@ function getRekapPelanggaranData() {
     }
 
     async function downloadPDF() {
-  const element = document.getElementById('printableDocument');
-  if (!element) return;
+      const element = document.getElementById('printableDocument');
+      if (!element) return;
 
-  showNotification("Sedang membuat file PDF (A4 Landscape)... Mohon tunggu sebentar, jangan tutup halaman.", false);
+      if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
+        showNotification("Library PDF belum termuat. Periksa koneksi internet lalu muat ulang halaman.", true);
+        return;
+      }
 
-  // Pastikan gambar logo & tulisan arab sudah terkonversi ke Base64 agar tidak hilang/blank di PDF
-  if (!logoBase64 || !tulisanArabBase64) {
-    await preloadImagesAsBase64();
-  }
+      showNotification("Sedang membuat file PDF (A4 Landscape)... Mohon tunggu sebentar, jangan tutup halaman.", false);
 
-  // Tentukan nama file otomatis sesuai unit & bulan
-  const valDiv = document.getElementById('selectDivisi').value;
-  let unitFileTag = 'Semua_Divisi';
-  if (valDiv !== 'all') {
-    const foundDiv = divisionsData.find(d => Number(d.id) === Number(valDiv));
-    if (foundDiv) unitFileTag = foundDiv.name.replace(/\s+/g, '_');
-  }
-  const filename = `Laporan_Bulanan_${unitFileTag}_${selectedBulan}.pdf`;
+      // Pastikan gambar logo & tulisan arab sudah terkonversi ke Base64 agar tidak hilang/blank di PDF
+      if (!logoBase64 || !tulisanArabBase64) {
+        await preloadImagesAsBase64();
+      }
 
-  // Simpan sementara style bawaan setiap halaman agar bisa dikembalikan setelah selesai
-  const pages = element.querySelectorAll('.a4-landscape-page');
-  const originalStyles = [];
+      // Tentukan nama file otomatis sesuai unit & bulan
+      const valDiv = document.getElementById('selectDivisi').value;
+      let unitFileTag = 'Semua_Divisi';
+      if (valDiv !== 'all') {
+        const foundDiv = divisionsData.find(d => Number(d.id) === Number(valDiv));
+        if (foundDiv) unitFileTag = foundDiv.name.replace(/\s+/g, '_');
+      }
+      const filename = `Laporan_Bulanan_${unitFileTag}_${selectedBulan}.pdf`;
 
-  pages.forEach((page, idx) => {
-    originalStyles[idx] = page.getAttribute('style') || '';
-    // Paksa ukuran presisi A4 Landscape tanpa rounded/shadow agar rapi saat dirender ke PDF
-    page.style.width = '297mm';
-    page.style.minHeight = '209mm';
-    page.style.maxHeight = '209.5mm';
-    page.style.margin = '0';
-    page.style.borderRadius = '0';
-    page.style.boxShadow = 'none';
-    page.style.border = 'none';
-    page.style.overflow = 'hidden';
-  });
+      // Hanya halaman yang benar-benar berisi (pembatas/elemen kosong tidak dihitung sebagai halaman)
+      const pages = Array.from(element.querySelectorAll('.a4-landscape-page'))
+        .filter(p => p.textContent.trim() !== '' || p.querySelector('img, table'));
 
-  // Hilangkan jarak antar halaman (space-y-8) sementara agar tidak menimbulkan halaman kosong
-  element.classList.remove('space-y-8');
+      if (pages.length === 0) {
+        showNotification("Tidak ada halaman untuk diekspor.", true);
+        return;
+      }
 
-  const opt = {
-    margin:       0,
-    filename:     filename,
-    image:        { type: 'jpeg', quality: 0.98 },
-    html2canvas:  { 
-      scale: 2, // Resolusi tinggi agar teks dan tabel tajam
-      useCORS: true, 
-      logging: false,
-      letterRendering: true,
-      windowWidth: 1200 // Memaksa layout desktop agar tabel tidak mengecil/responsif mobile
-    },
-    jsPDF:        { 
-      unit: 'mm', 
-      format: 'a4', 
-      orientation: 'landscape' 
-    },
-    pagebreak:    { 
-      mode: ['css', 'legacy'], 
-      before: '.page-break-separator' 
+      // Geometri sama dengan @page saat cetak: A4 landscape 297x210mm, margin 10mm kiri-kanan & 8mm atas-bawah
+      const MARGIN_X = 10, MARGIN_Y = 8;
+      const CONTENT_W = 277, CONTENT_H = 194;
+      const WINDOW_W = Math.round(CONTENT_W / 25.4 * 96); // lebar viewport cetak dalam px (+/-1047)
+
+      const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+
+      const prevScrollX = window.scrollX, prevScrollY = window.scrollY;
+      window.scrollTo(0, 0);
+
+      // Panggung render sementara: tiap halaman dirender sendiri-sendiri dengan gaya mode cetak
+      const stage = document.createElement('div');
+      stage.style.cssText = 'position:fixed;top:0;left:0;width:277mm;background:#ffffff;z-index:99999;';
+      document.body.appendChild(stage);
+
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+        for (let i = 0; i < pages.length; i++) {
+          showNotification(`Memproses halaman ${i + 1} dari ${pages.length}...`, false);
+
+          stage.innerHTML = '';
+          const sheet = pages[i].cloneNode(true);
+          sheet.classList.remove('page-break');
+          sheet.classList.add('pdf-sheet');
+          sheet.style.removeProperty('page-break-before');
+          sheet.style.removeProperty('break-before');
+          stage.appendChild(sheet);
+
+          // Tunggu semua gambar di halaman ini selesai dimuat
+          await Promise.all(Array.from(sheet.querySelectorAll('img')).map(img =>
+            img.complete ? null : new Promise(res => { img.onload = img.onerror = res; })
+          ));
+          await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+
+          const canvas = await html2canvas(sheet, {
+            scale: 2,
+            useCORS: true,
+            logging: false,
+            backgroundColor: '#ffffff',
+            windowWidth: WINDOW_W,
+            scrollX: 0,
+            scrollY: 0
+          });
+
+          // 1 halaman dokumen = tepat 1 halaman PDF. Bila isi lebih tinggi dari area cetak, diperkecil proporsional (tidak dipotong, tidak melahirkan halaman baru)
+          let w = CONTENT_W;
+          let h = CONTENT_W * canvas.height / canvas.width;
+          if (h > CONTENT_H) {
+            w = w * CONTENT_H / h;
+            h = CONTENT_H;
+          }
+          const x = MARGIN_X + (CONTENT_W - w) / 2;
+
+          if (i > 0) pdf.addPage('a4', 'landscape');
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', x, MARGIN_Y, w, h, undefined, 'FAST');
+        }
+
+        pdf.save(filename);
+        showNotification("File PDF berhasil diunduh!", false);
+      } catch (err) {
+        console.error("Gagal ekspor PDF:", err);
+        showNotification("Gagal membuat PDF: " + err.message, true);
+      } finally {
+        stage.remove();
+        window.scrollTo(prevScrollX, prevScrollY);
+      }
     }
-  };
 
-  try {
-    await html2pdf().set(opt).from(element).save();
-    showNotification("File PDF berhasil diunduh!", false);
-  } catch (err) {
-    console.error("Gagal ekspor PDF:", err);
-    showNotification("Gagal membuat PDF: " + err.message, true);
-  } finally {
-    // Kembalikan tampilan preview di browser seperti semula
-    element.classList.add('space-y-8');
-    pages.forEach((page, idx) => {
-      page.setAttribute('style', originalStyles[idx]);
-    });
-  }
-}
-    
     function downloadDOCX() {
       try {
         const bInfo = getNamaBulanTahun(selectedBulan);
