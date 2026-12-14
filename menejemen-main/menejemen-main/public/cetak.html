@@ -7,6 +7,9 @@
   
   <!-- Tailwind CSS untuk Tampilan Browser -->
   <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Library html2pdf untuk Ekspor PDF Langsung -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -2527,13 +2530,81 @@ function getRekapPelanggaranData() {
       renderTableData(val);
     }
 
-    function downloadPDF() {
-    showNotification("Memproses PDF... Pastikan Anda mengubah 'Tujuan' (Destination) menjadi 'Simpan sebagai PDF' (Save as PDF).", false);
-    
-    // Memberikan jeda 1.5 detik agar user membaca notifikasi sebelum jendela PDF terbuka
-    setTimeout(() => {
-        window.print();
-    }, 1500);
+    async function downloadPDF() {
+  const element = document.getElementById('printableDocument');
+  if (!element) return;
+
+  showNotification("Sedang membuat file PDF (A4 Landscape)... Mohon tunggu sebentar, jangan tutup halaman.", false);
+
+  // Pastikan gambar logo & tulisan arab sudah terkonversi ke Base64 agar tidak hilang/blank di PDF
+  if (!logoBase64 || !tulisanArabBase64) {
+    await preloadImagesAsBase64();
+  }
+
+  // Tentukan nama file otomatis sesuai unit & bulan
+  const valDiv = document.getElementById('selectDivisi').value;
+  let unitFileTag = 'Semua_Divisi';
+  if (valDiv !== 'all') {
+    const foundDiv = divisionsData.find(d => Number(d.id) === Number(valDiv));
+    if (foundDiv) unitFileTag = foundDiv.name.replace(/\s+/g, '_');
+  }
+  const filename = `Laporan_Bulanan_${unitFileTag}_${selectedBulan}.pdf`;
+
+  // Simpan sementara style bawaan setiap halaman agar bisa dikembalikan setelah selesai
+  const pages = element.querySelectorAll('.a4-landscape-page');
+  const originalStyles = [];
+
+  pages.forEach((page, idx) => {
+    originalStyles[idx] = page.getAttribute('style') || '';
+    // Paksa ukuran presisi A4 Landscape tanpa rounded/shadow agar rapi saat dirender ke PDF
+    page.style.width = '297mm';
+    page.style.minHeight = '209mm';
+    page.style.maxHeight = '209.5mm';
+    page.style.margin = '0';
+    page.style.borderRadius = '0';
+    page.style.boxShadow = 'none';
+    page.style.border = 'none';
+    page.style.overflow = 'hidden';
+  });
+
+  // Hilangkan jarak antar halaman (space-y-8) sementara agar tidak menimbulkan halaman kosong
+  element.classList.remove('space-y-8');
+
+  const opt = {
+    margin:       0,
+    filename:     filename,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { 
+      scale: 2, // Resolusi tinggi agar teks dan tabel tajam
+      useCORS: true, 
+      logging: false,
+      letterRendering: true,
+      windowWidth: 1200 // Memaksa layout desktop agar tabel tidak mengecil/responsif mobile
+    },
+    jsPDF:        { 
+      unit: 'mm', 
+      format: 'a4', 
+      orientation: 'landscape' 
+    },
+    pagebreak:    { 
+      mode: ['css', 'legacy'], 
+      before: '.page-break-separator' 
+    }
+  };
+
+  try {
+    await html2pdf().set(opt).from(element).save();
+    showNotification("File PDF berhasil diunduh!", false);
+  } catch (err) {
+    console.error("Gagal ekspor PDF:", err);
+    showNotification("Gagal membuat PDF: " + err.message, true);
+  } finally {
+    // Kembalikan tampilan preview di browser seperti semula
+    element.classList.add('space-y-8');
+    pages.forEach((page, idx) => {
+      page.setAttribute('style', originalStyles[idx]);
+    });
+  }
 }
     
     function downloadDOCX() {
