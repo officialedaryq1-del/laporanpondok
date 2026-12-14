@@ -2670,6 +2670,7 @@ function getRekapPelanggaranData() {
         let wordDivisionsContent = '';
         let pageCounterWord = 3;
 
+        // 1. LAPORAN CAPAIAN IKU PER DIVISI
         targetDivisions.forEach((div) => {
           const divTemplates = templatesData.filter(t => Number(t.division_id) === Number(div.id));
           if (divTemplates.length === 0) return;
@@ -2697,10 +2698,8 @@ function getRekapPelanggaranData() {
               const isFirst = itemIdx === 0;
               const realisasi = calculateProgramRealisasi(item);
               const targetTeks = item.target_teks || (item.target ? `${item.target}%` : '100%');
-              // --- KODE BARU UNTUK CATATAN (EKSPOR WORD) ---
               const rawCatatan = catatanMap[item.id];
               const catatan = (rawCatatan && rawCatatan.trim() !== '') ? rawCatatan.replace(/\n/g, '<br>') : '-';
-              // --- BATAS KODE BARU -----
               
               tableRowsWord += '<tr>';
               if (isFirst) {
@@ -2803,127 +2802,8 @@ function getRekapPelanggaranData() {
           `;
         });
 
-        // Lembar Rekap Absensi Santri di Word (.doc)
         if (valDiv === 'all') {
-          const attStatsWord = getMonthlyAttendanceStats(selectedBulan);
-
-          let rowsWordAbsensi = '';
-          attStatsWord.perClass.forEach((clsW, idxW) => {
-            rowsWordAbsensi += `
-              <tr>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 6%; font-weight: bold;">
-                  ${idxW + 1}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; width: 26%; font-weight: bold;">
-                  Kelas ${clsW.kelas}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 11%; color: #047857; background-color: #ecfdf5; font-weight: bold;">
-                  ${clsW.hadir}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 11%; color: #b45309; background-color: #fffbeb; font-weight: bold;">
-                  ${clsW.sakit}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 11%; color: #1d4ed8; background-color: #eff6ff; font-weight: bold;">
-                  ${clsW.izin}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 11%; color: #b91c1c; background-color: #fef2f2; font-weight: bold;">
-                  ${clsW.alpha}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 12%; font-weight: bold;">
-                  ${clsW.total}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 12%; font-weight: bold; background-color: #f1f5f9;">
-                  ${clsW.pct}%
-                </td>
-              </tr>
-            `;
-          });
-
-          wordDivisionsContent += `
-            <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
-              <span style="mso-special-character: page-break;">&nbsp;</span>
-            </p>
-            <br clear="all" style="page-break-before: always; mso-break-type: page-break; mso-special-character: line-break;" />
-            <div style="page-break-before: always; mso-break-type: section-break;"></div>
-
-            <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-bottom: 2.5pt double #000000; padding-bottom: 4pt; margin-bottom: 6pt;">
-              <tr>
-                <td width="55" valign="middle" align="left" style="width: 55px;">
-                  <img 
-                    src="https://raw.githubusercontent.com/smpqtyq1lilbanat-jpg/smpqtyq1lilbanat/refs/heads/main/logo.png" 
-                    alt="Logo" 
-                    width="44" 
-                    height="44" 
-                    style="width: 44px; height: 44px; border: 0;"
-                  />
-                </td>
-                <td align="center" valign="middle">
-                  <p style="font-size: 8pt; font-weight: bold; letter-spacing: 1.5px; margin: 0; color: #555555; text-transform: uppercase;">
-                    YAYASAN ASEM BUNGKUK PATI
-                  </p>
-                  <p style="font-size: 11pt; font-weight: bold; margin: 1px 0 0 0; text-transform: uppercase;">
-                    PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
-                  </p>
-                  <p style="font-size: 7.5pt; margin: 1px 0 0 0; color: #444444;">
-                    Jl. Raya Pati-Tayu Km. 06, Sukoharjo, Wedarijaksa, Pati, Jawa Tengah | Email: info@smpqtyq1pati.sch.id
-                  </p>
-                </td>
-              </tr>
-            </table>
-
-            <div style="text-align: center; margin-bottom: 8pt;">
-              <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 0.5px;">
-                LAPORAN REKAPITULASI PRESENSI &amp; ABSENSI SANTRI
-              </p>
-              <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">
-                Unit Pengelola: Keamanan; Kedisiplinan Santri &bull; Periode: ${bInfo.lengkap}
-              </p>
-            </div>
-
-            <!-- TABEL RINGKASAN METRIK PRESENSI DI WORD -->
-            <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8.5pt; text-align: center; margin-bottom: 8pt;">
-              <thead>
-                <tr style="font-weight: bold;">
-                  <th style="border: 1px solid #000000; width: 20%; background-color: #ecfdf5; color: #047857;">TOTAL HADIR</th>
-                  <th style="border: 1px solid #000000; width: 20%; background-color: #fffbeb; color: #b45309;">TOTAL SAKIT</th>
-                  <th style="border: 1px solid #000000; width: 20%; background-color: #eff6ff; color: #1d4ed8;">TOTAL IZIN</th>
-                  <th style="border: 1px solid #000000; width: 20%; background-color: #fef2f2; color: #b91c1c;">TOTAL ALPHA</th>
-                  <th style="border: 1px solid #000000; width: 20%; background-color: #f5f3ff; color: #6d28d9;">% KEHADIRAN SANTRI</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="font-weight: bold;">
-                  <td style="border: 1px solid #000000; padding: 5px; color: #047857;">${attStatsWord.totalHadir}</td>
-                  <td style="border: 1px solid #000000; padding: 5px; color: #b45309;">${attStatsWord.totalSakit}</td>
-                  <td style="border: 1px solid #000000; padding: 5px; color: #1d4ed8;">${attStatsWord.totalIzin}</td>
-                  <td style="border: 1px solid #000000; padding: 5px; color: #b91c1c;">${attStatsWord.totalAlpha}</td>
-                  <td style="border: 1px solid #000000; padding: 5px; color: #6d28d9;">${attStatsWord.globalPct}%</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8pt;">
-              <thead>
-                <tr style="background-color: #f1f5f9; text-align: center; font-weight: bold; font-size: 7.5pt;">
-                  <th style="border: 1px solid #000000; padding: 4px; width: 6%;">NO</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 26%;">KELAS</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 11%; background-color: #ecfdf5; color: #047857;">HADIR</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 11%; background-color: #fffbeb; color: #b45309;">SAKIT</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 11%; background-color: #eff6ff; color: #1d4ed8;">IZIN</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 11%; background-color: #fef2f2; color: #b91c1c;">ALPHA</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 12%;">TOTAL SESI</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 12%; background-color: #e2e8f0;">PERSENTASE</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsWordAbsensi}
-              </tbody>
-            </table>
-
-            <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 12pt;">${pageCounterWord++}</p>
-          `;
-
-          // Lembar Rekapitulasi Nilai 88 Rombel di Word
+          // 2. LEGER NILAI (KETUNTASAN BELAJAR SISWA)
           const rekapNilaiWord = getRekapNilaiPerRombel();
           if (rekapNilaiWord.length > 0) {
             const totalRombelW = rekapNilaiWord.length;
@@ -2994,7 +2874,7 @@ function getRekapPelanggaranData() {
                       YAYASAN ASEM BUNGKUK PATI
                     </p>
                     <p style="font-size: 11pt; font-weight: bold; margin: 1px 0 0 0; text-transform: uppercase;">
-                    PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
+                      PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
                     </p>
                     <p style="font-size: 7.5pt; margin: 1px 0 0 0; color: #444444;">
                       Jl. Raya Pati-Tayu Km. 06, Sukoharjo, Wedarijaksa, Pati, Jawa Tengah | Email: info@smpqtyq1pati.sch.id
@@ -3012,7 +2892,6 @@ function getRekapPelanggaranData() {
                 </p>
               </div>
 
-              <!-- TABEL RINGKASAN METRIK LEGER NILAI DI WORD -->
               <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8.5pt; text-align: center; margin-bottom: 8pt;">
                 <thead>
                   <tr style="font-weight: bold;">
@@ -3054,100 +2933,7 @@ function getRekapPelanggaranData() {
             `;
           }
 
-         // --- HALAMAN REKAPITULASI KEBERSIHAN (KHUSUS EXPORT DOCX WORD) ---
-    const rekapKebersihanWord = getRekapKebersihanData();
-    if (rekapKebersihanWord.length > 0) {
-      let rowsKebersihanWord = '';
-      rekapKebersihanWord.forEach((k, idx) => {
-        let riwayatHTML = '';
-        if(k.riwayatKasus && k.riwayatKasus.length > 0) {
-          riwayatHTML = `<ul style="margin-top: 0; margin-bottom: 0; padding-left: 15px;">`;
-          k.riwayatKasus.forEach(r => {
-            const formatTanggal = r.tanggal.split('-').reverse().join('/');
-            riwayatHTML += `<li><b>[${formatTanggal}]</b> ${r.keterangan}</li>`;
-          });
-          riwayatHTML += `</ul>`;
-        } else {
-          riwayatHTML = `<i>Bersih</i>`;
-        }
-
-        // Format IP untuk Word
-        let ipWordHTML = `<span style="color: #64748b; font-weight: bold;">-</span>`;
-        if (k.ipSelisih > 0) {
-          ipWordHTML = `<span style="color: #059669; font-weight: bold;">&#9650; ${k.ipSelisih}</span>`;
-        } else if (k.ipSelisih < 0) {
-          ipWordHTML = `<span style="color: #e11d48; font-weight: bold;">&#9660; ${Math.abs(k.ipSelisih)}</span>`;
-        }
-        
-        rowsKebersihanWord += `
-          <tr>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 4%; font-weight: bold;">${idx + 1}</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 8%; font-weight: bold;">${k.nama_kamar}</td>
-            <td style="border: 1px solid #000000; padding: 4px; width: 20%; font-weight: bold;">${k.wali_halaqoh || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 9%; color: ${k.totalKasus > 0 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.totalKasus} Kali</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 6%; background-color: #f8fafc;">${ipWordHTML}</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 9%; color: ${k.persentase < 70 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.persentase.toFixed(1)}%</td>
-            <td style="border: 1px solid #000000; padding: 4px; width: 44%; font-size: 8pt; line-height: 1.3;">${riwayatHTML}</td>
-          </tr>
-        `;
-      });
-
-      wordDivisionsContent += `
-        <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
-          <span style="mso-special-character: page-break;">&nbsp;</span>
-        </p>
-        <br clear="all" style="page-break-before: always; mso-break-type: page-break; mso-special-character: line-break;" />
-        <div style="page-break-before: always; mso-break-type: section-break;"></div>
-        
-        <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-bottom: 2.5pt double #000000; padding-bottom: 4pt; margin-bottom: 6pt;">
-          <tr>
-            <td width="55" valign="middle" align="left" style="width: 55px;">
-              <img src="${logoBase64 || 'https://raw.githubusercontent.com/smpqtyq1lilbanat-jpg/smpqtyq1lilbanat/refs/heads/main/logo.png'}" alt="Logo" width="44" height="44" style="width: 44px; height: 44px; border: 0;" />
-            </td>
-            <td align="center" valign="middle">
-              <p style="font-size: 8pt; font-weight: bold; letter-spacing: 1.5px; margin: 0; color: #555555; text-transform: uppercase;">
-                YAYASAN ASEM BUNGKUK PATI
-              </p>
-              <p style="font-size: 11pt; font-weight: bold; margin: 1px 0 0 0; text-transform: uppercase;">
-                PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
-              </p>
-              <p style="font-size: 7.5pt; margin: 1px 0 0 0; color: #444444;">
-                Jl. Raya Pati-Tayu Km. 06, Sukoharjo, Wedarijaksa, Pati, Jawa Tengah | Email: info@smpqtyq1pati.sch.id
-              </p>
-            </td>
-          </tr>
-        </table>
-
-        <div style="text-align: center; margin-bottom: 8pt;">
-          <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 0.5px;">
-            LAPORAN MONITORING KETIDAKBERSIHAN KAMAR SANTRI
-          </p>
-          <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">
-            Unit Kerja: Waka Kebersihan &bull; Periode: ${bInfo.lengkap}
-          </p>
-        </div>
-
-        <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8pt;">
-          <thead>
-            <tr style="background-color: #f1f5f9; text-align: center; font-weight: bold; font-size: 7.5pt;">
-              <th style="border: 1px solid #000000; padding: 4px; width: 4%;">NO</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 8%;">NAMA KAMAR</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 20%;">WALI HALAQOH</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 9%;">TIDAK BERSIH</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 6%;">IP</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 9%;">% KEBERSIHAN</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 44%;">KETERANGAN / CATATAN KETIDAKBERSIHAN</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsKebersihanWord}
-          </tbody>
-        </table>
-        <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 12pt;">${pageCounterWord++}</p>
-      `;
-    }
-          
-          // Lembar Ketahfidhan di Word
+          // 3. LAPORAN KETAHFIDHAN SANTRI (3 TARGET, MATRIKS JUZ, & PER HALAQOH)
           const tahfidhW = getTahfidhReportData(bInfo.bulanDigit);
           if (tahfidhW && tahfidhW.targetStats && tahfidhW.juzMatrix) {
             const { targetStats: tsW, juzMatrix: jmW, halaqohRows: hRowsW } = tahfidhW;
@@ -3176,7 +2962,7 @@ function getRekapPelanggaranData() {
             const pctLembagaTargetW = sumLembagaTotalW > 0 ? Math.round((sumLembagaTargetW / sumLembagaTotalW) * 100) : 0;
             const pctDeresanTargetW = sumDeresanTotalW > 0 ? Math.round((sumDeresanTargetW / sumDeresanTotalW) * 100) : 0;
 
-            // Lembar 1 Tahfidh di Word
+            // Lembar 1 Tahfidh: Evaluasi 3 Target
             wordDivisionsContent += `
               <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
                 <span style="mso-special-character: page-break;">&nbsp;</span>
@@ -3218,7 +3004,6 @@ function getRekapPelanggaranData() {
                 </p>
               </div>
 
-              <!-- TABEL RINGKASAN METRIK TAHFIDH DI WORD -->
               <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8.5pt; text-align: center; margin-bottom: 8pt;">
                 <thead>
                   <tr style="font-weight: bold;">
@@ -3336,7 +3121,7 @@ function getRekapPelanggaranData() {
               <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 12pt;">${pageCounterWord++}</p>
             `;
 
-            // Lembar 2 Tahfidh di Word
+            // Lembar 2 Tahfidh: Matriks Juz
             let rowsJuzWord = '';
             DISPLAY_JUZ_ORDER.forEach(j => {
               const rTot = KELAS_KEYS_TAHFIDH.reduce((sum, k) => sum + (jmW.juz[j][k] || 0), 0);
@@ -3386,7 +3171,7 @@ function getRekapPelanggaranData() {
 
               <div style="text-align: center; margin-bottom: 8pt;">
                 <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 0.5px;">
-                  REKAPITULASI PENDAPATAN HAFALAN SANTRI  PER KELAS
+                  REKAPITULASI PENDAPATAN HAFALAN SANTRI PER KELAS
                 </p>
                 <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">
                   Unit Pengelola: Pondok Tahfidh &bull; Periode: ${bInfo.lengkap}
@@ -3431,7 +3216,7 @@ function getRekapPelanggaranData() {
               <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 10pt;">${pageCounterWord++}</p>
             `;
 
-            // Lembar 3 Tahfidh di Word
+            // Lembar 3 Tahfidh: Per Halaqoh Ustadz
             const formatIPWord = (ip) => {
               if (ip > 0) return `<span style="color: #059669; font-weight: bold;">&#9650; ${ip}</span>`;
               if (ip < 0) return `<span style="color: #e11d48; font-weight: bold;">&#9660; ${Math.abs(ip)}</span>`;
@@ -3499,11 +3284,14 @@ function getRekapPelanggaranData() {
             const ipDW = dCYw - dPYw; const pctDW = tJw > 0 ? Math.round((dCYw / tJw) * 100) : 0;
 
             wordDivisionsContent += `
-              <!-- (Bagian header kop surat biarkan seperti sebelumnya) -->
+              <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
+                <span style="mso-special-character: page-break;">&nbsp;</span>
+              </p>
+              <br clear="all" style="page-break-before: always; mso-break-type: page-break; mso-special-character: line-break;" />
               <div style="page-break-before: always; mso-break-type: section-break;"></div>
-              <!-- Judul Laporan -->
+
               <div style="text-align: center; margin-bottom: 8pt; margin-top: 15pt;">
-                <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0;">REKAPITULASI KETAHFIDHAN SANTRI  PER HALAQOH</p>
+                <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0;">REKAPITULASI KETAHFIDHAN SANTRI PER HALAQOH</p>
                 <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">Unit Pengelola: Pondok Tahfidh &bull; Periode: ${bInfo.lengkap}</p>
               </div>
 
@@ -3589,129 +3377,176 @@ function getRekapPelanggaranData() {
             `;
           }
 
-          // Lembar Statistik Tabungan Santri di Word (.doc)
-          const tabunganW = getTabunganReportData();
-          let rowsTabunganWord = '';
-          tabunganW.rowsPerKelas.forEach(rkW => {
-            const pctSaldoW = tabunganW.totalSaldoAll > 0 
-              ? ((rkW.totalTabungan / tabunganW.totalSaldoAll) * 100).toFixed(1) 
-              : '0.0';
-            const rataRataW = rkW.jmlSiswa > 0 
-              ? Math.round(rkW.totalTabungan / rkW.jmlSiswa) 
-              : 0;
+          // 4. LAPORAN MONITORING KETIDAKBERSIHAN KAMAR SANTRI (SETELAH KETAHFIDHAN)
+          const rekapKebersihanWord = getRekapKebersihanData();
+          if (rekapKebersihanWord.length > 0) {
+            let rowsKebersihanWord = '';
+            rekapKebersihanWord.forEach((k, idx) => {
+              let riwayatHTML = '';
+              if (k.riwayatKasus && k.riwayatKasus.length > 0) {
+                riwayatHTML = `<ul style="margin-top: 0; margin-bottom: 0; padding-left: 15px;">`;
+                k.riwayatKasus.forEach(r => {
+                  const formatTanggal = r.tanggal.split('-').reverse().join('/');
+                  riwayatHTML += `<li><b>[${formatTanggal}]</b> ${r.keterangan}</li>`;
+                });
+                riwayatHTML += `</ul>`;
+              } else {
+                riwayatHTML = `<i>Bersih</i>`;
+              }
 
-            rowsTabunganWord += `
-              <tr>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 6%; font-weight: bold;">
-                  ${rkW.no}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; width: 22%; font-weight: bold;">
-                  Kelas ${rkW.kelas}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 16%;">
-                  ${rkW.jmlSiswa} Santri
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: right; width: 24%; color: #047857; background-color: #ecfdf5; font-weight: bold;">
-                  ${formatRupiah(rkW.totalTabungan)}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: right; width: 20%;">
-                  ${formatRupiah(rataRataW)}
-                </td>
-                <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 12%; font-weight: bold; background-color: #eff6ff; color: #1d4ed8;">
-                  ${pctSaldoW}%
-                </td>
-              </tr>
+              let ipWordHTML = `<span style="color: #64748b; font-weight: bold;">-</span>`;
+              if (k.ipSelisih > 0) {
+                ipWordHTML = `<span style="color: #059669; font-weight: bold;">&#9650; ${k.ipSelisih}</span>`;
+              } else if (k.ipSelisih < 0) {
+                ipWordHTML = `<span style="color: #e11d48; font-weight: bold;">&#9660; ${Math.abs(k.ipSelisih)}</span>`;
+              }
+              
+              rowsKebersihanWord += `
+                <tr>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 4%; font-weight: bold;">${idx + 1}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 8%; font-weight: bold;">${k.nama_kamar}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; width: 20%; font-weight: bold;">${k.wali_halaqoh || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 9%; color: ${k.totalKasus > 0 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.totalKasus} Kali</td>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 6%; background-color: #f8fafc;">${ipWordHTML}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 9%; color: ${k.persentase < 70 ? '#b91c1c' : '#047857'}; font-weight: bold;">${k.persentase.toFixed(1)}%</td>
+                  <td style="border: 1px solid #000000; padding: 4px; width: 44%; font-size: 8pt; line-height: 1.3;">${riwayatHTML}</td>
+                </tr>
+              `;
+            });
+
+            wordDivisionsContent += `
+              <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
+                <span style="mso-special-character: page-break;">&nbsp;</span>
+              </p>
+              <br clear="all" style="page-break-before: always; mso-break-type: page-break; mso-special-character: line-break;" />
+              <div style="page-break-before: always; mso-break-type: section-break;"></div>
+              
+              <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-bottom: 2.5pt double #000000; padding-bottom: 4pt; margin-bottom: 6pt;">
+                <tr>
+                  <td width="55" valign="middle" align="left" style="width: 55px;">
+                    <img src="${logoBase64 || 'https://raw.githubusercontent.com/smpqtyq1lilbanat-jpg/smpqtyq1lilbanat/refs/heads/main/logo.png'}" alt="Logo" width="44" height="44" style="width: 44px; height: 44px; border: 0;" />
+                  </td>
+                  <td align="center" valign="middle">
+                    <p style="font-size: 8pt; font-weight: bold; letter-spacing: 1.5px; margin: 0; color: #555555; text-transform: uppercase;">
+                      YAYASAN ASEM BUNGKUK PATI
+                    </p>
+                    <p style="font-size: 11pt; font-weight: bold; margin: 1px 0 0 0; text-transform: uppercase;">
+                      PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
+                    </p>
+                    <p style="font-size: 7.5pt; margin: 1px 0 0 0; color: #444444;">
+                      Jl. Raya Pati-Tayu Km. 06, Sukoharjo, Wedarijaksa, Pati, Jawa Tengah | Email: info@smpqtyq1pati.sch.id
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="text-align: center; margin-bottom: 8pt;">
+                <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 0.5px;">
+                  LAPORAN MONITORING KETIDAKBERSIHAN KAMAR SANTRI
+                </p>
+                <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">
+                  Unit Kerja: Waka Kebersihan &bull; Periode: ${bInfo.lengkap}
+                </p>
+              </div>
+
+              <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8pt;">
+                <thead>
+                  <tr style="background-color: #f1f5f9; text-align: center; font-weight: bold; font-size: 7.5pt;">
+                    <th style="border: 1px solid #000000; padding: 4px; width: 4%;">NO</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 8%;">NAMA KAMAR</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 20%;">WALI HALAQOH</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 9%;">TIDAK BERSIH</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 6%;">IP</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 9%;">% KEBERSIHAN</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 44%;">KETERANGAN / CATATAN KETIDAKBERSIHAN</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsKebersihanWord}
+                </tbody>
+              </table>
+              <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 12pt;">${pageCounterWord++}</p>
             `;
-          });
+          }
 
-          wordDivisionsContent += `
-            <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
-              <span style="mso-special-character: page-break;">&nbsp;</span>
-            </p>
-            <br clear="all" style="page-break-before: always; mso-break-type: page-break; mso-special-character: line-break;" />
-            <div style="page-break-before: always; mso-break-type: section-break;"></div>
+          // 5. LAPORAN DATA PELANGGARAN SANTRI (TERCANTUM DI AKHIR)
+          const rekapPelanggaranWord = getRekapPelanggaranData();
+          if (rekapPelanggaranWord.length > 0) {
+            let rowsPelanggaranWord = '';
+            rekapPelanggaranWord.forEach((p, idx) => {
+              let colorSP = '#333333';
+              if (p.sp === 'Dikeluarkan') colorSP = '#b91c1c';
+              else if (p.sp && p.sp !== 'Tanpa SP') colorSP = '#b45309';
 
-            <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-bottom: 2.5pt double #000000; padding-bottom: 4pt; margin-bottom: 6pt;">
-              <tr>
-                <td width="55" valign="middle" align="left" style="width: 55px;">
-                  <img 
-                    src="https://raw.githubusercontent.com/smpqtyq1lilbanat-jpg/smpqtyq1lilbanat/refs/heads/main/logo.png" 
-                    alt="Logo" 
-                    width="44" 
-                    height="44" 
-                    style="width: 44px; height: 44px; border: 0;"
-                  />
-                </td>
-                <td align="center" valign="middle">
-                  <p style="font-size: 8pt; font-weight: bold; letter-spacing: 1.5px; margin: 0; color: #555555; text-transform: uppercase;">
-                    YAYASAN ASEM BUNGKUK PATI
-                  </p>
-                  <p style="font-size: 11pt; font-weight: bold; margin: 1px 0 0 0; text-transform: uppercase;">
-                    PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
-                  </p>
-                  <p style="font-size: 7.5pt; margin: 1px 0 0 0; color: #444444;">
-                    Jl. Raya Pati-Tayu Km. 06, Sukoharjo, Wedarijaksa, Pati, Jawa Tengah | Email: info@smpqtyq1pati.sch.id
-                  </p>
-                </td>
-              </tr>
-            </table>
+              rowsPelanggaranWord += `
+                <tr>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 8%; font-size: 8pt;">${p.tanggal || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; font-weight: bold; width: 17%; font-size: 8pt; text-transform: uppercase;">${p.nama || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 6%; font-size: 8pt;">${p.jenjang || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; font-weight: bold; width: 5%; font-size: 8pt;">${p.kelas || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; width: 14%; font-size: 8pt;">${p.halaqoh || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; width: 16%; font-size: 8pt; font-weight: bold;">${p.pelanggaran || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; width: 22%; font-size: 8pt; line-height: 1.3;">${p.sanksi || '-'}</td>
+                  <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 12%; font-size: 8pt; font-weight: bold; color: ${colorSP};">${p.sp || 'Tanpa SP'}</td>
+                </tr>
+              `;
+            });
 
-            <div style="text-align: center; margin-bottom: 8pt;">
-              <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 0.5px;">
-                LAPORAN STATISTIK &amp; REKAPITULASI TABUNGAN SANTRI
+            wordDivisionsContent += `
+              <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
+                <span style="mso-special-character: page-break;">&nbsp;</span>
               </p>
-              <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">
-                Unit Pengelola: Sarpras &amp; Bendahara (Pengelola Tabungan Santri) &bull; Periode: ${bInfo.lengkap}
-              </p>
-            </div>
+              <br clear="all" style="page-break-before: always; mso-break-type: page-break; mso-special-character: line-break;" />
+              <div style="page-break-before: always; mso-break-type: section-break;"></div>
+              
+              <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-bottom: 2.5pt double #000000; padding-bottom: 4pt; margin-bottom: 6pt;">
+                <tr>
+                  <td width="55" valign="middle" align="left" style="width: 55px;">
+                    <img src="${logoBase64 || 'https://raw.githubusercontent.com/smpqtyq1lilbanat-jpg/smpqtyq1lilbanat/refs/heads/main/logo.png'}" alt="Logo" width="44" height="44" style="width: 44px; height: 44px; border: 0;" />
+                  </td>
+                  <td align="center" valign="middle">
+                    <p style="font-size: 8pt; font-weight: bold; letter-spacing: 1.5px; margin: 0; color: #555555; text-transform: uppercase;">
+                      YAYASAN ASEM BUNGKUK PATI
+                    </p>
+                    <p style="font-size: 11pt; font-weight: bold; margin: 1px 0 0 0; text-transform: uppercase;">
+                      PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
+                    </p>
+                    <p style="font-size: 7.5pt; margin: 1px 0 0 0; color: #444444;">
+                      Jl. Raya Pati-Tayu Km. 06, Sukoharjo, Wedarijaksa, Pati, Jawa Tengah | Email: info@smpqtyq1pati.sch.id
+                    </p>
+                  </td>
+                </tr>
+              </table>
 
-            <!-- TABEL RINGKASAN METRIK TABUNGAN DI WORD -->
-            <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8.5pt; text-align: center; margin-bottom: 8pt;">
-              <thead>
-                <tr style="font-weight: bold;">
-                  <th style="border: 1px solid #000000; width: 28%; background-color: #ecfdf5; color: #047857;">TOTAL SALDO SELURUH SANTRI</th>
-                  <th style="border: 1px solid #000000; width: 24%; background-color: #fffbeb; color: #b45309;">TABUNGAN KELAS VII</th>
-                  <th style="border: 1px solid #000000; width: 24%; background-color: #eff6ff; color: #1d4ed8;">TABUNGAN KELAS VIII</th>
-                  <th style="border: 1px solid #000000; width: 24%; background-color: #fef2f2; color: #b91c1c;">TABUNGAN KELAS IX</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="font-weight: bold;">
-                  <td style="border: 1px solid #000000; padding: 5px; color: #047857;">${formatRupiah(tabunganW.totalSaldoAll)}</td>
-                  <td style="border: 1px solid #000000; padding: 5px; color: #b45309;">${formatRupiah(tabunganW.totalKls7)}</td>
-                  <td style="border: 1px solid #000000; padding: 5px; color: #1d4ed8;">${formatRupiah(tabunganW.totalKls8)}</td>
-                  <td style="border: 1px solid #000000; padding: 5px; color: #b91c1c;">${formatRupiah(tabunganW.totalKls9)}</td>
-                </tr>
-              </tbody>
-            </table>
+              <div style="text-align: center; margin-bottom: 8pt;">
+                <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 0.5px;">
+                  LAPORAN DATA PELANGGARAN SANTRI (KEDISIPLINAN)
+                </p>
+                <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">
+                  Unit Kerja: Keamanan &bull; Periode: ${bInfo.lengkap}
+                </p>
+              </div>
 
-            <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8pt;">
-              <thead>
-                <tr style="background-color: #f1f5f9; text-align: center; font-weight: bold; font-size: 7.5pt;">
-                  <th style="border: 1px solid #000000; padding: 4px; width: 6%;">NO</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 22%;">KELAS</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 16%;">JUMLAH SANTRI</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 24%; background-color: #ecfdf5; color: #047857;">TOTAL TABUNGAN</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 20%;">RATA-RATA</th>
-                  <th style="border: 1px solid #000000; padding: 4px; width: 12%; background-color: #eff6ff;">KONTRIBUSI</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsTabunganWord}
-              </tbody>
-              <tfoot>
-                <tr style="background-color: #e2e8f0; font-weight: bold; font-size: 8pt;">
-                  <td colspan="2" style="border: 1px solid #000000; padding: 4px; text-align: center;">TOTAL SALDO</td>
-                  <td style="border: 1px solid #000000; padding: 4px; text-align: center;">${tabunganW.totalSiswaMenabung} Santri</td>
-                  <td style="border: 1px solid #000000; padding: 4px; text-align: right; color: #047857;">${formatRupiah(tabunganW.totalSaldoAll)}</td>
-                  <td style="border: 1px solid #000000; padding: 4px; text-align: right;">${formatRupiah(Math.round(tabunganW.totalSaldoAll / (tabunganW.totalSiswaMenabung || 1)))}</td>
-                  <td style="border: 1px solid #000000; padding: 4px; text-align: center;">100.0%</td>
-                </tr>
-              </tfoot>
-            </table>
-
-            <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 12pt;">${pageCounterWord++}</p>
-          `;
+              <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8pt;">
+                <thead>
+                  <tr style="background-color: #f1f5f9; text-align: center; font-weight: bold; font-size: 7.5pt;">
+                    <th style="border: 1px solid #000000; padding: 4px; width: 8%;">TANGGAL</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 17%;">NAMA SANTRI</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 6%;">JENJANG</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 5%;">KELAS</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 14%;">HALAQOH</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 16%;">PELANGGARAN</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 22%;">SANKSI</th>
+                    <th style="border: 1px solid #000000; padding: 4px; width: 12%;">STATUS SP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsPelanggaranWord}
+                </tbody>
+              </table>
+              <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 12pt;">${pageCounterWord++}</p>
+            `;
+          }
         }
 
         const wordDocumentHTML = `
@@ -3721,7 +3556,7 @@ function getRekapPelanggaranData() {
                 xmlns='http://www.w3.org/TR/REC-html40'>
           <head>
             <meta charset='utf-8'>
-            <title>Laporan Bulanan IKU, Ledger, Tahfidh & Tabungan</title>
+            <title>Laporan Bulanan IKU, Ledger, Tahfidh, Kebersihan & Pelanggaran</title>
             <!--[if gte mso 9]>
             <xml>
               <w:WordDocument>
@@ -3773,7 +3608,7 @@ function getRekapPelanggaranData() {
                 <td align="center" style="text-align: center; padding-top: 0pt;">
                   <p style="font-size: 17pt; font-weight: bold; margin: 0; text-transform: uppercase; letter-spacing: 1.5px; line-height: 1.2;">
                     LAPORAN BULANAN<br>
-                    YANBU'UL QUR'AN BOARDING SCHOOL 1 PATI 
+                    PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
                   </p>
                   <div style="border-bottom: 2pt solid #000000; display: inline-block; padding-bottom: 2px; margin-top: 6pt;">
                     <p style="font-size: 13.5pt; font-weight: bold; margin: 0; color: #1e3a8a; text-transform: uppercase; letter-spacing: 2px;">
@@ -3843,7 +3678,7 @@ function getRekapPelanggaranData() {
               <tr>
                 <td style="text-align: justify; font-size: 10pt; line-height: 1.4; padding: 0 40pt;">
                   <p style="text-indent: 30pt; margin: 0;">
-                    Laporan Kegiatan Bulanan Yanbu'ul Qur'an Boarding School 1 Pati , periode <b>${bInfo.lengkap}</b> Semester Gasal Tahun Ajaran 2026/2027 sebagai bahan evaluasi pelaksanaan Kegiatan Belajar Mengajar (KBM), Capaian Tahfidh Al-Qur'an, dan Akuntabilitas Keuangan Tabungan Santri di Pondok Tahdidh Yanbu'ul Qur'an 1 Pati Putra Unit SMP, Sukoharjo Kecamatan Wedarijaksa Kabupaten Pati telah disetujui oleh Tim untuk diajukan ke Ketua Yayasan Asem Bungkuk Sukoharjo Wedarijaksa Pati.
+                    Laporan Kegiatan Bulanan Pondok Tahfidh Yanbu'ul Qur'an 1 Pati Putra Unit SMP, periode <b>${bInfo.lengkap}</b> Semester Gasal Tahun Ajaran 2026/2027 sebagai bahan evaluasi pelaksanaan Kegiatan Belajar Mengajar (KBM), Capaian Tahfidh Al-Qur'an, Kebersihan Kamar dan catatan pelanggaran Santri di Yanbu'ul Qur'an Boarding School 1 Pati Sukoharjo Kecamatan Wedarijaksa Kabupaten Pati telah disetujui oleh Tim untuk diajukan ke Ketua Yayasan Asem Bungkuk Sukoharjo Wedarijaksa Pati.
                   </p>
                 </td>
               </tr>
@@ -3857,21 +3692,19 @@ function getRekapPelanggaranData() {
                   <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border: none;">
                     <tr>
                       <td width="50%" align="center" valign="top" style="text-align: center; vertical-align: top; width: 50%;">
-                        <p style="font-weight: bold; margin: 0; font-size: 10pt;">Kepala Sekolah,</p>
+                        <p style="font-weight: bold; margin: 0; font-size: 10pt;">Direktur Operasional,</p>
                         <p style="margin: 0; font-size: 9.5pt; line-height: 16pt;">&nbsp;<br>&nbsp;</p>
-                        <p style="font-weight: bold; text-decoration: underline; margin: 0; font-size: 10pt;">M. Ahsanul Umam, S.Pd.I.</p>
-                        <p style="font-size: 8pt; color: #444444; margin: 1px 0 0 0;">NIY. 19931029.2017.0022</p>
+                        <p style="font-weight: bold; text-decoration: underline; margin: 0; font-size: 10pt;">Ust. Imam Syaukani, S.Ud</p>
                       </td>
                       <td width="50%" align="center" valign="top" style="text-align: center; vertical-align: top; width: 50%;">
                         <p style="font-weight: bold; margin: 0; font-size: 10pt;">Kepala Pondok,</p>
                         <p style="margin: 0; font-size: 9.5pt; line-height: 16pt;">&nbsp;<br>&nbsp;</p>
-                        <p style="font-weight: bold; text-decoration: underline; margin: 0; font-size: 10pt;">Usth. Minnatul Ulya Febriyani</p>
-                        <p style="font-size: 8pt; color: #444444; margin: 1px 0 0 0;">NIY. 20001029.2025.001</p>
+                        <p style="font-weight: bold; text-decoration: underline; margin: 0; font-size: 10pt;">Ust. Muhammad Ulul Azmi</p>
                       </td>
                     </tr>
                   </table>
 
-                  <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-none; margin-top: 10pt;">
+                  <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border: none; margin-top: 10pt;">
                     <tr>
                       <td align="center" valign="top" style="text-align: center; vertical-align: top;">
                         <p style="font-weight: bold; margin: 0; font-size: 10pt;">
@@ -3892,7 +3725,7 @@ function getRekapPelanggaranData() {
               </tr>
             </table>
 
-            <!-- HALAMAN 3+: TABEL DIVISI, PRESENSI, NILAI, TAHFIDH & TABUNGAN -->
+            <!-- HALAMAN 3+: TABEL DIVISI, LEGER NILAI, TAHFIDH, KEBERSIHAN & PELANGGARAN -->
             ${wordDivisionsContent}
 
           </div>
@@ -3900,85 +3733,6 @@ function getRekapPelanggaranData() {
           </html>
         `;
 
-        // --- HALAMAN REKAPITULASI PELANGGARAN SANTRI (KHUSUS EXPORT DOCX WORD) ---
-    const rekapPelanggaranWord = getRekapPelanggaranData();
-    if (rekapPelanggaranWord.length > 0) {
-      let rowsPelanggaranWord = '';
-      rekapPelanggaranWord.forEach((p, idx) => {
-        // Warna font khusus untuk SP di Word
-        let colorSP = '#333333';
-        if (p.sp === 'Dikeluarkan') colorSP = '#b91c1c';
-        else if (p.sp && p.sp !== 'Tanpa SP') colorSP = '#b45309';
-
-        rowsPelanggaranWord += `
-          <tr>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 8%; font-size: 8pt;">${p.tanggal || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; font-weight: bold; width: 17%; font-size: 8pt; text-transform: uppercase;">${p.nama || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 6%; font-size: 8pt;">${p.jenjang || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; font-weight: bold; width: 5%; font-size: 8pt;">${p.kelas || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; width: 14%; font-size: 8pt;">${p.halaqoh || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; width: 16%; font-size: 8pt; font-weight: bold;">${p.pelanggaran || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; width: 22%; font-size: 8pt; line-height: 1.3;">${p.sanksi || '-'}</td>
-            <td style="border: 1px solid #000000; padding: 4px; text-align: center; width: 12%; font-size: 8pt; font-weight: bold; color: ${colorSP};">${p.sp || 'Tanpa SP'}</td>
-          </tr>
-        `;
-      });
-
-      wordDivisionsContent += `
-        <p class="MsoNormal" style="page-break-before: always; mso-break-type: page-break; margin: 0; padding: 0; line-height: 0; font-size: 1pt;">
-          <span style="mso-special-character: page-break;">&nbsp;</span>
-        </p>
-        <br clear="all" style="page-break-before: always; mso-break-type: page-break; mso-special-character: line-break;" />
-        <div style="page-break-before: always; mso-break-type: section-break;"></div>
-        
-        <table width="100%" border="0" cellpadding="0" cellspacing="0" style="width: 100%; border-bottom: 2.5pt double #000000; padding-bottom: 4pt; margin-bottom: 6pt;">
-          <tr>
-            <td width="55" valign="middle" align="left" style="width: 55px;">
-              <img src="${logoBase64 || 'https://raw.githubusercontent.com/smpqtyq1lilbanat-jpg/smpqtyq1lilbanat/refs/heads/main/logo.png'}" alt="Logo" width="44" height="44" style="width: 44px; height: 44px; border: 0;" />
-            </td>
-            <td align="center" valign="middle">
-              <p style="font-size: 8pt; font-weight: bold; letter-spacing: 1.5px; margin: 0; color: #555555; text-transform: uppercase;">
-                YAYASAN ASEM BUNGKUK PATI
-              </p>
-              <p style="font-size: 11pt; font-weight: bold; margin: 1px 0 0 0; text-transform: uppercase;">
-                PONDOK TAHFIDH YANBU'UL QUR'AN 1 PATI PUTRA UNIT SMP
-              </p>
-              <p style="font-size: 7.5pt; margin: 1px 0 0 0; color: #444444;">
-                Jl. Raya Pati-Tayu Km. 06, Sukoharjo, Wedarijaksa, Pati, Jawa Tengah | Email: info@smpqtyq1pati.sch.id
-              </p>
-            </td>
-          </tr>
-        </table>
-
-        <div style="text-align: center; margin-bottom: 8pt;">
-          <p style="font-size: 10.5pt; font-weight: bold; text-transform: uppercase; margin: 0; letter-spacing: 0.5px;">
-            LAPORAN DATA PELANGGARAN SANTRI (KEDISIPLINAN)
-          </p>
-          <p style="font-size: 8.5pt; font-weight: bold; margin: 1px 0 0 0; color: #1e3a8a;">
-            Unit Kerja: Kesiswaan &amp; Kedisiplinan &bull; Periode: ${bInfo.lengkap}
-          </p>
-        </div>
-
-        <table width="100%" border="1" cellpadding="4" cellspacing="0" style="width: 100%; border-collapse: collapse; border: 1px solid #000000; font-size: 8pt;">
-          <thead>
-            <tr style="background-color: #f1f5f9; text-align: center; font-weight: bold; font-size: 7.5pt;">
-              <th style="border: 1px solid #000000; padding: 4px; width: 8%;">TANGGAL</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 17%;">NAMA SANTRI</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 6%;">JENJANG</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 5%;">KELAS</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 14%;">HALAQOH</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 16%;">PELANGGARAN</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 22%;">SANKSI</th>
-              <th style="border: 1px solid #000000; padding: 4px; width: 12%;">STATUS SP</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsPelanggaranWord}
-          </tbody>
-        </table>
-        <p style="text-align: center; font-size: 7.5pt; color: #777777; margin-top: 12pt;">${pageCounterWord++}</p>
-      `;
-    }
         const blob = new Blob(['\ufeff', wordDocumentHTML], {
           type: 'application/msword'
         });
