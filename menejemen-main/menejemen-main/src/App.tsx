@@ -766,6 +766,7 @@ const [filterPlgKataKunci, setFilterPlgKataKunci] = useState('');
 //const [filterPlgJenjang, setFilterPlgJenjang] = useState('Semua Jenjang');
 const [filterPlgKelas, setFilterPlgKelas] = useState('Semua Kelas');
 const [filterPlgStatusSP, setFilterPlgStatusSP] = useState('Semua Status');
+const [filterPlgBulan, setFilterPlgBulan] = useState(''); // format YYYY-MM, kosong = semua bulan
 const [filterPlgMulai, setFilterPlgMulai] = useState('');
 const [filterPlgSampai, setFilterPlgSampai] = useState('');
 
@@ -2887,13 +2888,31 @@ const filteredPelanggaran = useMemo(() => {
         const matchKelas = filterPlgKelas === 'Semua Kelas' || p.kelas === filterPlgKelas;
         const matchStatus = filterPlgStatusSP === 'Semua Status' || p.sp === filterPlgStatusSP;
 
+        const matchBulan = !filterPlgBulan || String(p.tanggal || '').startsWith(filterPlgBulan);
+
         const pDate = new Date(p.tanggal);
         const matchMulai = !filterPlgMulai || pDate >= new Date(filterPlgMulai);
         const matchSampai = !filterPlgSampai || pDate <= new Date(filterPlgSampai);
 
-        return matchKataKunci && matchKelas && matchStatus && matchMulai && matchSampai;
+        return matchKataKunci && matchKelas && matchStatus && matchBulan && matchMulai && matchSampai;
     });
-}, [pelanggaranList, filterPlgKataKunci, filterPlgKelas, filterPlgStatusSP, filterPlgMulai, filterPlgSampai]);
+}, [pelanggaranList, filterPlgKataKunci, filterPlgKelas, filterPlgStatusSP, filterPlgBulan, filterPlgMulai, filterPlgSampai]);
+
+// Daftar bulan yang tersedia (dari data pelanggaran), terbaru di atas
+const opsiBulanPelanggaran = useMemo(() => {
+    const keys = Array.from(new Set(
+        pelanggaranList
+            .map(p => String(p.tanggal || '').slice(0, 7))
+            .filter(k => /^\d{4}-\d{2}$/.test(k))
+    )).sort().reverse();
+    return keys.map(k => {
+        const [y, m] = k.split('-');
+        return {
+            value: k,
+            label: new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+        };
+    });
+}, [pelanggaranList]);
 
  // FUNGSI MEMBUKA MODAL EDIT PELANGGARAN
 const handleOpenEditPelanggaran = (item: any) => {
@@ -6297,7 +6316,7 @@ const rekapBulananPelanggaran = useMemo(() => {
           
                   {/* --- FILTER BAR --- */}
           <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   <div>
                       <label className="block text-[10px] font-bold text-slate-500 mb-1">Cari Nama/Sanksi</label>
                       <input type="text" value={filterPlgKataKunci} onChange={(e) => setFilterPlgKataKunci(e.target.value)} placeholder="Kata kunci..." className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
@@ -6331,6 +6350,15 @@ const rekapBulananPelanggaran = useMemo(() => {
                         <option>SP 2</option>
                         <option>SP 3</option>
                         <option>Dikeluarkan</option>
+                    </select>
+                </div>
+                <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1">Filter Bulan</label>
+                    <select value={filterPlgBulan} onChange={(e) => setFilterPlgBulan(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs cursor-pointer">
+                        <option value="">Semua Bulan</option>
+                        {opsiBulanPelanggaran.map(o => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                        ))}
                     </select>
                 </div>
                 <div className="flex gap-2">
@@ -6491,7 +6519,7 @@ const rekapBulananPelanggaran = useMemo(() => {
                                           </td>
                                       </tr>
                                   ))}
-                                {laporanPelanggaranSubTab === 'bulanan' && rekapBulananPelanggaran.map((b, i) => (
+                                {laporanPelanggaranSubTab === 'bulanan' && rekapBulananPelanggaran.filter(b => !filterPlgBulan || b.key === filterPlgBulan).map((b, i) => (
                                     <tr key={b.key} className="hover:bg-slate-50">
                                         <td className="px-5 py-4">{i + 1}</td>
                                         <td className="px-5 py-4 font-bold text-slate-800">{b.bulan}</td>
