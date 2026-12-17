@@ -478,16 +478,31 @@ const filteredRiwayatKebersihan = useMemo(() => {
       });
     }
 
+    // 1b. Data bulan sebelumnya (untuk kolom IP, hanya saat filter = Bulan)
+    const tampilkanIP = rekapFilterMode === 'bulan';
+    let prevLaporan: any[] = [];
+    if (tampilkanIP && rekapBulanTahun) {
+      const [py, pm] = rekapBulanTahun.split('-').map(Number);
+      const prevDate = new Date(py, pm - 2, 1);
+      const prevKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
+      prevLaporan = laporanKebersihanList.filter(l => String(l.tanggal || '').slice(0, 7) === prevKey);
+    }
+    const adaDataBulanLalu = prevLaporan.length > 0;
+
     // 2. Gabungkan data dengan daftar kamar dan hitung persentase
     let mapped = kamarList.map(k => {
       const riwayat = filteredLaporan.filter(l => l.kamar === k.nama_kamar);
+      const prevKasus = prevLaporan.filter(l => l.kamar === k.nama_kamar).length;
       const asumsiTotalHari = 31;
       const persentase = Math.max(0, ((asumsiTotalHari - riwayat.length) / asumsiTotalHari) * 100);
       return {
         ...k,
         totalKasus: riwayat.length,
         persentase: persentase, // Disimpan untuk sorting
-        riwayatKasus: riwayat
+        riwayatKasus: riwayat,
+        prevKasus,
+        // IP = selisih total kasus tidak bersih dibanding bulan sebelumnya (null jika tidak ada data pembanding)
+        ip: tampilkanIP && adaDataBulanLalu ? riwayat.length - prevKasus : null
       };
     });
 
@@ -511,6 +526,8 @@ const filteredRiwayatKebersihan = useMemo(() => {
           valA = a.totalKasus; valB = b.totalKasus; break;
         case 'persentase':
           valA = a.persentase; valB = b.persentase; break;
+        case 'ip':
+          valA = a.ip ?? 0; valB = b.ip ?? 0; break;
         default:
           valA = a.totalKasus; valB = b.totalKasus;
       }
@@ -521,7 +538,7 @@ const filteredRiwayatKebersihan = useMemo(() => {
     });
 
     return mapped;
-  }, [kamarList, laporanKebersihanList, rekapStartDate, rekapEndDate, rekapSortConfig]);
+  }, [kamarList, laporanKebersihanList, rekapStartDate, rekapEndDate, rekapSortConfig, rekapFilterMode, rekapBulanTahun]);
 
   // Data Rekapitulasi Bulanan (mulai dari bulan pertama kali ada input)
   const processedRekapBulanan = useMemo(() => {
@@ -5364,6 +5381,11 @@ const rekapBulananPelanggaran = useMemo(() => {
                                   <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 text-center print:border print:border-black" onClick={() => handleSortRekap('kasus')}>
                                     <div className="flex items-center justify-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">Tidak Bersih {getSortIcon('kasus')}</div>
                                   </th>
+                                  {rekapFilterMode === 'bulan' && (
+                                    <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 text-center print:border print:border-black" onClick={() => handleSortRekap('ip')} title="Selisih kasus tidak bersih dibanding bulan sebelumnya">
+                                      <div className="flex items-center justify-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">IP {getSortIcon('ip')}</div>
+                                    </th>
+                                  )}
                                   <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 text-center print:border print:border-black" onClick={() => handleSortRekap('persentase')}>
                                     <div className="flex items-center justify-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">% Kebersihan {getSortIcon('persentase')}</div>
                                   </th>
@@ -5372,7 +5394,7 @@ const rekapBulananPelanggaran = useMemo(() => {
                               </thead>
                               <tbody className="divide-y divide-slate-100 text-xs">
                                 {processedRekapKamar.length === 0 ? (
-                                  <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-400">Belum ada data kamar.</td></tr>
+                                  <tr><td colSpan={rekapFilterMode === 'bulan' ? 8 : 7} className="px-4 py-6 text-center text-slate-400">Belum ada data kamar.</td></tr>
                                 ) : (
                                   processedRekapKamar.map((k, idx) => (
                                     <tr key={k.nama_kamar || idx} className="hover:bg-slate-50 print:break-inside-avoid">
@@ -5387,6 +5409,17 @@ const rekapBulananPelanggaran = useMemo(() => {
                                           {k.totalKasus} Kali
                                         </button>
                                       </td>
+                                      {rekapFilterMode === 'bulan' && (
+                                        <td className="px-4 py-3 text-center align-middle font-bold print:border print:border-black" title={k.ip === null ? 'Tidak ada data bulan sebelumnya' : `Bulan sebelumnya: ${k.prevKasus} kali`}>
+                                          {k.ip === null || k.ip === 0 ? (
+                                            <span className="text-slate-400 print:text-black">-</span>
+                                          ) : k.ip > 0 ? (
+                                            <span className="text-emerald-600 print:text-emerald-700">▲ {k.ip}</span>
+                                          ) : (
+                                            <span className="text-rose-600 print:text-rose-700">▼ {Math.abs(k.ip)}</span>
+                                          )}
+                                        </td>
+                                      )}
                                       <td className="px-4 py-3 text-center align-middle print:border print:border-black">
                                         <span className={`pill-pdf-clean inline-block min-w-[60px] px-3 py-1 rounded-full font-bold text-[10px] text-center ${k.persentase < 70 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
                                           {k.persentase.toFixed(1)}%
