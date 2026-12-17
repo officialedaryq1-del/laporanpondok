@@ -2898,20 +2898,30 @@ const filteredPelanggaran = useMemo(() => {
     });
 }, [pelanggaranList, filterPlgKataKunci, filterPlgKelas, filterPlgStatusSP, filterPlgBulan, filterPlgMulai, filterPlgSampai]);
 
-// Daftar bulan yang tersedia (dari data pelanggaran), terbaru di atas
+// Daftar bulan untuk filter: SEMUA bulan dari bulan pertama data hingga bulan saat ini
+// (termasuk bulan tanpa kasus), terbaru di atas
 const opsiBulanPelanggaran = useMemo(() => {
-    const keys = Array.from(new Set(
-        pelanggaranList
-            .map(p => String(p.tanggal || '').slice(0, 7))
-            .filter(k => /^\d{4}-\d{2}$/.test(k))
-    )).sort().reverse();
-    return keys.map(k => {
-        const [y, m] = k.split('-');
-        return {
-            value: k,
-            label: new Date(Number(y), Number(m) - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
-        };
-    });
+    const dates = pelanggaranList
+        .map(p => String(p.tanggal || '').slice(0, 7))
+        .filter(k => /^\d{4}-\d{2}$/.test(k))
+        .sort();
+    if (dates.length === 0) return [];
+
+    const [sy, sm] = dates[0].split('-').map(Number);
+    const now = new Date();
+    let y = sy;
+    let m = sm - 1; // 0-indexed
+    const hasil: { value: string; label: string }[] = [];
+
+    while (y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth())) {
+        hasil.push({
+            value: `${y}-${String(m + 1).padStart(2, '0')}`,
+            label: new Date(y, m, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+        });
+        m++;
+        if (m > 11) { m = 0; y++; }
+    }
+    return hasil.reverse();
 }, [pelanggaranList]);
 
  // FUNGSI MEMBUKA MODAL EDIT PELANGGARAN
