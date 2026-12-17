@@ -2898,31 +2898,6 @@ const filteredPelanggaran = useMemo(() => {
     });
 }, [pelanggaranList, filterPlgKataKunci, filterPlgKelas, filterPlgStatusSP, filterPlgBulan, filterPlgMulai, filterPlgSampai]);
 
-// Daftar bulan untuk filter: SEMUA bulan dari bulan pertama data hingga bulan saat ini
-// (termasuk bulan tanpa kasus), terbaru di atas
-const opsiBulanPelanggaran = useMemo(() => {
-    const dates = pelanggaranList
-        .map(p => String(p.tanggal || '').slice(0, 7))
-        .filter(k => /^\d{4}-\d{2}$/.test(k))
-        .sort();
-    if (dates.length === 0) return [];
-
-    const [sy, sm] = dates[0].split('-').map(Number);
-    const now = new Date();
-    let y = sy;
-    let m = sm - 1; // 0-indexed
-    const hasil: { value: string; label: string }[] = [];
-
-    while (y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth())) {
-        hasil.push({
-            value: `${y}-${String(m + 1).padStart(2, '0')}`,
-            label: new Date(y, m, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
-        });
-        m++;
-        if (m > 11) { m = 0; y++; }
-    }
-    return hasil.reverse();
-}, [pelanggaranList]);
 
  // FUNGSI MEMBUKA MODAL EDIT PELANGGARAN
 const handleOpenEditPelanggaran = (item: any) => {
@@ -6364,12 +6339,7 @@ const rekapBulananPelanggaran = useMemo(() => {
                 </div>
                 <div>
                     <label className="block text-[10px] font-bold text-slate-500 mb-1">Filter Bulan</label>
-                    <select value={filterPlgBulan} onChange={(e) => setFilterPlgBulan(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs cursor-pointer">
-                        <option value="">Semua Bulan</option>
-                        {opsiBulanPelanggaran.map(o => (
-                            <option key={o.value} value={o.value}>{o.label}</option>
-                        ))}
-                    </select>
+                    <input type="month" value={filterPlgBulan} onChange={(e) => setFilterPlgBulan(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
                 </div>
                 <div className="flex gap-2">
                     <div className="flex-1">
