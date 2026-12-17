@@ -417,6 +417,8 @@ const filteredRiwayatKebersihan = useMemo(() => {
     return true;
   });
 }, [laporanKebersihanList, riwayatStartDate, riwayatEndDate]);
+
+  const [rekapSubTab, setRekapSubTab] = useState<'kamar' | 'bulanan'>('kamar');
   
  // State untuk Filter & Sort Laporan Rekap Kebersihan
   const [rekapFilterMode, setRekapFilterMode] = useState<'hari_ini' | 'bulan' | 'rentang'>('bulan');
@@ -520,6 +522,77 @@ const filteredRiwayatKebersihan = useMemo(() => {
 
     return mapped;
   }, [kamarList, laporanKebersihanList, rekapStartDate, rekapEndDate, rekapSortConfig]);
+
+  // Data Rekapitulasi Bulanan (mulai dari bulan pertama kali ada input)
+  const processedRekapBulanan = useMemo(() => {
+    if (!laporanKebersihanList || laporanKebersihanList.length === 0) return [];
+
+    // 1. Cari bulan paling awal dari data laporan
+    const sortedDates = laporanKebersihanList
+      .map(l => l.tanggal)
+      .filter(Boolean)
+      .sort(); // YYYY-MM-DD urut ascending
+
+    if (sortedDates.length === 0) return [];
+
+    const firstDate = new Date(sortedDates[0]);
+    const now = new Date();
+
+    const startYear = firstDate.getFullYear();
+    const startMonth = firstDate.getMonth();
+    const endYear = now.getFullYear();
+    const endMonth = now.getMonth();
+
+    const totalKamar = kamarList.length || 1;
+    const monthsData: Array<{
+      key: string;
+      label: string;
+      totalKasus: number;
+      persentaseBersih: number;
+      jumlahHari: number;
+    }> = [];
+
+    // 2. Looping dari bulan pertama input sampai bulan saat ini
+    let currYear = startYear;
+    let currMonth = startMonth;
+
+    while (currYear < endYear || (currYear === endYear && currMonth <= endMonth)) {
+      const monthKey = `${currYear}-${String(currMonth + 1).padStart(2, '0')}`;
+      const label = new Date(currYear, currMonth, 1).toLocaleDateString('id-ID', {
+        month: 'long',
+        year: 'numeric'
+      });
+
+      const jumlahHari = new Date(currYear, currMonth + 1, 0).getDate();
+      const totalKasus = laporanKebersihanList.filter(
+        l => String(l.tanggal || '').startsWith(monthKey)
+      ).length;
+
+      // Rumus % Bersih: ((Total Kamar * Jumlah Hari) - Total Kasus) / (Total Kamar * Jumlah Hari) * 100
+      const totalSlotKebersihan = totalKamar * jumlahHari;
+      const persentaseBersih = Math.max(
+        0,
+        ((totalSlotKebersihan - totalKasus) / totalSlotKebersihan) * 100
+      );
+
+      monthsData.push({
+        key: monthKey,
+        label,
+        totalKasus,
+        persentaseBersih,
+        jumlahHari
+      });
+
+      currMonth++;
+      if (currMonth > 11) {
+        currMonth = 0;
+        currYear++;
+      }
+    }
+
+    // Urutkan kronologis dari bulan awal input hingga bulan terbaru di paling bawah
+    return monthsData;
+  }, [laporanKebersihanList, kamarList]);
   
   // State untuk Edit Laporan Kebersihan
   const [isEditKebersihanModalOpen, setIsEditKebersihanModalOpen] = useState(false);
@@ -5088,171 +5161,247 @@ const rekapSantriData = useMemo(() => {
                   {/* --- HEADER KHUSUS CETAK (Hanya Tampil di PDF) --- */}
                   <div id="header-cetak-pdf" className="hidden print:block mb-6 p-6 bg-emerald-700 text-white rounded-t-xl print:m-0 print:rounded-none">
                     <h1 className="text-xl font-black uppercase tracking-wider leading-snug">
-                      LAPORAN MONITORING KETIDAKBERSIHAN KAMAR SANTRI {
-                        rekapFilterMode === 'bulan' 
-                          ? `BULAN ${new Date(Number(rekapBulanTahun.split('-')[0]), Number(rekapBulanTahun.split('-')[1]) - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }).toUpperCase()}`
-                          : rekapFilterMode === 'hari_ini'
-                          ? `TANGGAL ${rekapStartDate.split('-').reverse().join('/')}`
-                          : `PERIODE ${rekapStartDate.split('-').reverse().join('/')} - ${rekapEndDate.split('-').reverse().join('/')}`
-                      }
+                      {rekapSubTab === 'kamar' ? (
+                        <>LAPORAN MONITORING KETIDAKBERSIHAN KAMAR SANTRI {
+                          rekapFilterMode === 'bulan' 
+                            ? `BULAN ${new Date(Number(rekapBulanTahun.split('-')[0]), Number(rekapBulanTahun.split('-')[1]) - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }).toUpperCase()}`
+                            : rekapFilterMode === 'hari_ini'
+                            ? `TANGGAL ${rekapStartDate.split('-').reverse().join('/')}`
+                            : `PERIODE ${rekapStartDate.split('-').reverse().join('/')} - ${rekapEndDate.split('-').reverse().join('/')}`
+                        }</>
+                      ) : (
+                        <>REKAPITULASI BULANAN KETIDAKBERSIHAN KAMAR SANTRI</>
+                      )}
                     </h1>
                     <h2 className="text-sm font-bold mt-1 text-emerald-50">
                       Sistem Kontrol Disiplin & Kebersihan Lingkungan Asrama Pesantren
                     </h2>
-                    <div className="text-xs font-medium mt-3 flex flex-col gap-0.5 text-emerald-100">
-                      <p>Periode Pemeriksaan: {rekapStartDate.split('-').reverse().join('/')} s/d {rekapEndDate.split('-').reverse().join('/')}</p>
-                    </div>
+                    {rekapSubTab === 'kamar' && (
+                      <div className="text-xs font-medium mt-3 flex flex-col gap-0.5 text-emerald-100">
+                        <p>Periode Pemeriksaan: {rekapStartDate.split('-').reverse().join('/')} s/d {rekapEndDate.split('-').reverse().join('/')}</p>
+                      </div>
+                    )}
                   </div>
                   
-                  {/* --- HEADER & TOMBOL CETAK (Sembunyikan saat cetak) --- */}
-                  <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm print:hidden">
-                    <h3 className="font-bold text-sm text-slate-800">Data Rekapitulasi Kebersihan</h3>
+                  {/* --- HEADER, SUB-MENU & TOMBOL CETAK --- */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm print:hidden">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <h3 className="font-bold text-sm text-slate-800">Data Rekapitulasi Kebersihan</h3>
+                      {/* SUB-MENU: REKAP KAMAR & REKAP BULANAN */}
+                      <div className="flex bg-slate-100 p-1 rounded-xl">
+                        <button
+                          onClick={() => setRekapSubTab('kamar')}
+                          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                            rekapSubTab === 'kamar'
+                              ? 'bg-emerald-600 text-white shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Rekap Kamar
+                        </button>
+                        <button
+                          onClick={() => setRekapSubTab('bulanan')}
+                          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                            rekapSubTab === 'bulanan'
+                              ? 'bg-emerald-600 text-white shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Rekap Bulanan
+                        </button>
+                      </div>
+                    </div>
                     
                     <div className="flex items-center gap-2">
-                      {/* Tombol Cetak Browser Lama */}
                       <button onClick={() => window.print()} className="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center gap-2 px-4 py-2 rounded-xl transition-all shadow-sm">
                         <FileText className="w-4 h-4" /> Cetak (Dialog)
                       </button>
-                      
-                      {/* Tombol Ekspor PDF Langsung Download Baru */}
                       <button onClick={handleEksporPDF} className="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 flex items-center gap-2 px-4 py-2 rounded-xl transition-all shadow-md">
                         <FileText className="w-4 h-4" /> Ekspor PDF
                       </button>
                     </div>
                   </div>
 
-                  {/* --- FILTER WAKTU (Sembunyikan saat cetak) --- */}
-                  <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 flex flex-col lg:flex-row lg:items-center gap-4 mt-4 print:hidden">
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
-                        <History className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-800 text-xs uppercase">Filter Waktu</h4>
-                        <p className="text-[10px] text-slate-400">Rentang data rekapitulasi</p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center gap-4 flex-1">
-                      <div className="flex bg-slate-100 p-1 rounded-xl shrink-0 w-full sm:w-auto">
-                        <button onClick={() => setRekapFilterMode('hari_ini')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-[11px] font-bold transition-all ${rekapFilterMode === 'hari_ini' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-                          Hari Ini
-                        </button>
-                        <button onClick={() => setRekapFilterMode('bulan')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-[11px] font-bold transition-all ${rekapFilterMode === 'bulan' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-                          Bulan
-                        </button>
-                        <button onClick={() => setRekapFilterMode('rentang')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-[11px] font-bold transition-all ${rekapFilterMode === 'rentang' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
-                          Rentang Waktu
-                        </button>
-                      </div>
-                      
-                      <div className="flex-1 w-full flex items-center justify-end gap-3">
-                        {rekapFilterMode === 'hari_ini' && (
-                          <div className="px-4 py-2 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-xl text-xs font-bold w-full sm:w-auto text-center">
-                            {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  {/* ================= SUB-MENU 1: REKAP KAMAR ================= */}
+                  {rekapSubTab === 'kamar' && (
+                    <>
+                      {/* --- FILTER WAKTU --- */}
+                      <div className="bg-white p-4 sm:p-5 rounded-3xl shadow-xs border border-slate-200 flex flex-col lg:flex-row lg:items-center gap-4 print:hidden">
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                            <History className="w-5 h-5" />
                           </div>
-                        )}
-                        {rekapFilterMode === 'bulan' && (
-                          <input type="month" value={rekapBulanTahun} onChange={(e) => setRekapBulanTahun(e.target.value)} className="w-full sm:w-auto px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
-                        )}
-                        {rekapFilterMode === 'rentang' && (
-                          <div className="flex items-center gap-2 w-full">
-                            <input type="date" value={rekapStartDate} onChange={(e) => setRekapStartDate(e.target.value)} className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
-                            <span className="text-slate-400 font-bold">-</span>
-                            <input type="date" value={rekapEndDate} onChange={(e) => setRekapEndDate(e.target.value)} className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
+                          <div>
+                            <h4 className="font-bold text-slate-800 text-xs uppercase">Filter Waktu</h4>
+                            <p className="text-[10px] text-slate-400">Rentang data rekapitulasi</p>
                           </div>
-                        )}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row items-center gap-4 flex-1">
+                          <div className="flex bg-slate-100 p-1 rounded-xl shrink-0 w-full sm:w-auto">
+                            <button onClick={() => setRekapFilterMode('hari_ini')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-[11px] font-bold transition-all ${rekapFilterMode === 'hari_ini' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                              Hari Ini
+                            </button>
+                            <button onClick={() => setRekapFilterMode('bulan')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-[11px] font-bold transition-all ${rekapFilterMode === 'bulan' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                              Bulan
+                            </button>
+                            <button onClick={() => setRekapFilterMode('rentang')} className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-[11px] font-bold transition-all ${rekapFilterMode === 'rentang' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+                              Rentang Waktu
+                            </button>
+                          </div>
+                          
+                          <div className="flex-1 w-full flex items-center justify-end gap-3">
+                            {rekapFilterMode === 'hari_ini' && (
+                              <div className="px-4 py-2 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-xl text-xs font-bold w-full sm:w-auto text-center">
+                                {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                              </div>
+                            )}
+                            {rekapFilterMode === 'bulan' && (
+                              <input type="month" value={rekapBulanTahun} onChange={(e) => setRekapBulanTahun(e.target.value)} className="w-full sm:w-auto px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
+                            )}
+                            {rekapFilterMode === 'rentang' && (
+                              <div className="flex items-center gap-2 w-full">
+                                <input type="date" value={rekapStartDate} onChange={(e) => setRekapStartDate(e.target.value)} className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
+                                <span className="text-slate-400 font-bold">-</span>
+                                <input type="date" value={rekapEndDate} onChange={(e) => setRekapEndDate(e.target.value)} className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer" />
+                              </div>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  {/* --- TABEL DATA & SORTIR (Dengan Grid ala Excel di PDF) --- */}
-                  {(() => {
-                    const getSortIcon = (key: string) => {
-                      if (rekapSortConfig.key !== key) return <span className="text-slate-300 opacity-50 ml-1 print:hidden">↕</span>;
-                      return rekapSortConfig.direction === 'asc' ? <span className="text-emerald-600 ml-1 font-black print:hidden">↑</span> : <span className="text-emerald-600 ml-1 font-black print:hidden">↓</span>;
-                    };
+                      {/* --- TABEL REKAP KAMAR --- */}
+                      {(() => {
+                        const getSortIcon = (key: string) => {
+                          if (rekapSortConfig.key !== key) return <span className="text-slate-300 opacity-50 ml-1 print:hidden">↕</span>;
+                          return rekapSortConfig.direction === 'asc' ? <span className="text-emerald-600 ml-1 font-black print:hidden">↑</span> : <span className="text-emerald-600 ml-1 font-black print:hidden">↓</span>;
+                        };
 
-                    return (
-                      <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-sm mt-4 print:border-none print:shadow-none print:mt-0 print:pt-4">
-                          <table className="w-full text-sm text-left print:text-black print:border-collapse">
+                        return (
+                          <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-sm print:border-none print:shadow-none print:mt-0 print:pt-4">
+                            <table className="w-full text-sm text-left print:text-black print:border-collapse">
                               <thead className="text-xs uppercase bg-slate-50 text-slate-500 print:bg-white print:text-black">
-                                  <tr>
-                                      <th className="px-4 py-3 text-center border-b border-slate-200 print:border print:border-black print:font-black">No</th>
-                                      <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 print:border print:border-black" onClick={() => handleSortRekap('kamar')}>
-                                          <div className="flex items-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">Nama Kamar {getSortIcon('kamar')}</div>
-                                      </th>
-                                      <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 print:hidden" onClick={() => handleSortRekap('jenjang')}>
-                                          <div className="flex items-center gap-1 group-hover:text-emerald-700">Jenjang {getSortIcon('jenjang')}</div>
-                                      </th>
-                                      <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 print:border print:border-black" onClick={() => handleSortRekap('wali')}>
-                                          <div className="flex items-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">Wali Halaqoh {getSortIcon('wali')}</div>
-                                      </th>
-                                      <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 text-center print:border print:border-black" onClick={() => handleSortRekap('kasus')}>
-                                          <div className="flex items-center justify-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">Tidak Bersih {getSortIcon('kasus')}</div>
-                                      </th>
-                                      <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 text-center print:border print:border-black" onClick={() => handleSortRekap('persentase')}>
-                                          <div className="flex items-center justify-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">% Kebersihan {getSortIcon('persentase')}</div>
-                                      </th>
-                                      <th className="px-4 py-3 border-b border-slate-200 print:border print:border-black print:font-black">Keterangan / Catatan Ketidakbersihan</th>
-                                  </tr>
+                                <tr>
+                                  <th className="px-4 py-3 text-center border-b border-slate-200 print:border print:border-black print:font-black">No</th>
+                                  <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 print:border print:border-black" onClick={() => handleSortRekap('kamar')}>
+                                    <div className="flex items-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">Nama Kamar {getSortIcon('kamar')}</div>
+                                  </th>
+                                  <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 print:hidden" onClick={() => handleSortRekap('jenjang')}>
+                                    <div className="flex items-center gap-1 group-hover:text-emerald-700">Jenjang {getSortIcon('jenjang')}</div>
+                                  </th>
+                                  <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 print:border print:border-black" onClick={() => handleSortRekap('wali')}>
+                                    <div className="flex items-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">Wali Halaqoh {getSortIcon('wali')}</div>
+                                  </th>
+                                  <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 text-center print:border print:border-black" onClick={() => handleSortRekap('kasus')}>
+                                    <div className="flex items-center justify-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">Tidak Bersih {getSortIcon('kasus')}</div>
+                                  </th>
+                                  <th className="px-4 py-3 cursor-pointer hover:bg-slate-200 transition select-none group border-b border-slate-200 text-center print:border print:border-black" onClick={() => handleSortRekap('persentase')}>
+                                    <div className="flex items-center justify-center gap-1 group-hover:text-emerald-700 print:text-black print:font-black">% Kebersihan {getSortIcon('persentase')}</div>
+                                  </th>
+                                  <th className="px-4 py-3 border-b border-slate-200 print:border print:border-black print:font-black">Keterangan / Catatan Ketidakbersihan</th>
+                                </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100 text-xs">
-                                  {processedRekapKamar.length === 0 ? (
-                                      <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-400">Belum ada data kamar.</td></tr>
-                                  ) : (
-                                      processedRekapKamar.map((k, idx) => {
-                                          return (
-                                              <tr key={k.nama_kamar || idx} className="hover:bg-slate-50 print:break-inside-avoid">
-                                                  <td className="px-4 py-3 text-center font-mono text-slate-500 print:text-black print:border print:border-black">{idx + 1}</td>
-                                                  <td className="px-4 py-3 font-bold text-slate-900 print:text-black print:border print:border-black">{k.nama_kamar}</td>
-                                                  <td className="px-4 py-3 print:hidden">
-                                                      <span className="bg-slate-100 px-2 py-0.5 rounded font-bold text-[10px]">{k.jenjang}</span>
-                                                  </td>
-                                                  <td className="px-4 py-3 text-slate-600 print:text-black print:border print:border-black">{k.wali_halaqoh}</td>
-                                                  
-                                                  <td className="px-4 py-3 text-center align-middle print:border print:border-black">
-                                                      {/* Ditambahkan class "pill-pdf-clean" */}
-                                                      <button onClick={() => setDetailKamarModal(k.nama_kamar)} className={`pill-pdf-clean inline-block min-w-[60px] px-3 py-1 rounded-full font-bold text-[10px] text-center transition shadow-sm cursor-pointer ${k.totalKasus > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`} title="Klik untuk melihat rincian kasus">
-                                                          {k.totalKasus} Kali
-                                                      </button>
-                                                  </td>
-                                                  
-                                                  <td className="px-4 py-3 text-center align-middle print:border print:border-black">
-                                                      {/* Ditambahkan class "pill-pdf-clean" */}
-                                                      <span className={`pill-pdf-clean inline-block min-w-[60px] px-3 py-1 rounded-full font-bold text-[10px] text-center ${k.persentase < 70 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                                                          {k.persentase.toFixed(1)}%
-                                                      </span>
-                                                  </td>
-                                                  
-                                                  <td className="px-4 py-3 text-slate-700 print:text-black text-[11px] leading-relaxed print:border print:border-black">
-                                                      {k.riwayatKasus && k.riwayatKasus.length > 0 ? (
-                                                          <ul className="space-y-1 pl-3 list-disc">
-                                                              {k.riwayatKasus.map((riwayat: any, i: number) => {
-                                                                  const formatTanggal = riwayat.tanggal.split('-').reverse().join('/');
-                                                                  return (
-                                                                      <li key={i}>
-                                                                          <span className="font-bold">[{formatTanggal}]</span> {riwayat.keterangan}
-                                                                      </li>
-                                                                  );
-                                                              })}
-                                                          </ul>
-                                                      ) : (
-                                                          <span className="italic text-slate-400 print:text-black font-bold">Bersih</span>
-                                                      )}
-                                                  </td>
-                                              </tr>
-                                          );
-                                      })
-                                  )}
+                                {processedRekapKamar.length === 0 ? (
+                                  <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-400">Belum ada data kamar.</td></tr>
+                                ) : (
+                                  processedRekapKamar.map((k, idx) => (
+                                    <tr key={k.nama_kamar || idx} className="hover:bg-slate-50 print:break-inside-avoid">
+                                      <td className="px-4 py-3 text-center font-mono text-slate-500 print:text-black print:border print:border-black">{idx + 1}</td>
+                                      <td className="px-4 py-3 font-bold text-slate-900 print:text-black print:border print:border-black">{k.nama_kamar}</td>
+                                      <td className="px-4 py-3 print:hidden">
+                                        <span className="bg-slate-100 px-2 py-0.5 rounded font-bold text-[10px]">{k.jenjang}</span>
+                                      </td>
+                                      <td className="px-4 py-3 text-slate-600 print:text-black print:border print:border-black">{k.wali_halaqoh}</td>
+                                      <td className="px-4 py-3 text-center align-middle print:border print:border-black">
+                                        <button onClick={() => setDetailKamarModal(k.nama_kamar)} className={`pill-pdf-clean inline-block min-w-[60px] px-3 py-1 rounded-full font-bold text-[10px] text-center transition shadow-sm cursor-pointer ${k.totalKasus > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`} title="Klik untuk melihat rincian kasus">
+                                          {k.totalKasus} Kali
+                                        </button>
+                                      </td>
+                                      <td className="px-4 py-3 text-center align-middle print:border print:border-black">
+                                        <span className={`pill-pdf-clean inline-block min-w-[60px] px-3 py-1 rounded-full font-bold text-[10px] text-center ${k.persentase < 70 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                                          {k.persentase.toFixed(1)}%
+                                        </span>
+                                      </td>
+                                      <td className="px-4 py-3 text-slate-700 print:text-black text-[11px] leading-relaxed print:border print:border-black">
+                                        {k.riwayatKasus && k.riwayatKasus.length > 0 ? (
+                                          <ul className="space-y-1 pl-3 list-disc">
+                                            {k.riwayatKasus.map((riwayat: any, i: number) => {
+                                              const formatTanggal = riwayat.tanggal.split('-').reverse().join('/');
+                                              return (
+                                                <li key={i}>
+                                                  <span className="font-bold">[{formatTanggal}]</span> {riwayat.keterangan}
+                                                </li>
+                                              );
+                                            })}
+                                          </ul>
+                                        ) : (
+                                          <span className="italic text-slate-400 print:text-black font-bold">Bersih</span>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
                               </tbody>
-                          </table>
-                      </div>
-                    );
-                  })()}
+                            </table>
+                          </div>
+                        );
+                      })()}
+                    </>
+                  )}
+
+                  {/* ================= SUB-MENU 2: REKAP BULANAN ================= */}
+                  {rekapSubTab === 'bulanan' && (
+                    <div className="overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-sm print:border-none print:shadow-none print:mt-0 print:pt-4">
+                      <table className="w-full text-sm text-left print:text-black print:border-collapse">
+                        <thead className="text-xs uppercase bg-slate-50 text-slate-500 print:bg-white print:text-black">
+                          <tr>
+                            <th className="px-4 py-3 text-center border-b border-slate-200 print:border print:border-black print:font-black w-16">No</th>
+                            <th className="px-4 py-3 border-b border-slate-200 print:border print:border-black print:font-black">Bulan</th>
+                            <th className="px-4 py-3 text-center border-b border-slate-200 print:border print:border-black print:font-black">Total Kasus</th>
+                            <th className="px-4 py-3 text-center border-b border-slate-200 print:border print:border-black print:font-black">Presentase Bersih</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-xs">
+                          {processedRekapBulanan.length === 0 ? (
+                            <tr>
+                              <td colSpan={4} className="px-4 py-8 text-center text-slate-400 italic">
+                                Belum ada data laporan kebersihan yang diinput.
+                              </td>
+                            </tr>
+                          ) : (
+                            processedRekapBulanan.map((item, idx) => (
+                              <tr key={item.key} className="hover:bg-slate-50 print:break-inside-avoid">
+                                <td className="px-4 py-3 text-center font-mono text-slate-500 print:text-black print:border print:border-black">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-4 py-3 font-bold text-slate-900 print:text-black print:border print:border-black">
+                                  {item.label}
+                                </td>
+                                <td className="px-4 py-3 text-center print:border print:border-black">
+                                  <span className={`pill-pdf-clean inline-block min-w-[70px] px-3 py-1 rounded-full font-bold text-[10px] ${
+                                    item.totalKasus > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                                  }`}>
+                                    {item.totalKasus} Kasus
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 text-center print:border print:border-black">
+                                  <span className={`pill-pdf-clean inline-block min-w-[70px] px-3 py-1 rounded-full font-bold text-[10px] ${
+                                    item.persentaseBersih < 80 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                                  }`}>
+                                    {item.persentaseBersih.toFixed(1)}%
+                                  </span>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
                 </div>
               )}
-
               
                   {/* === KONTEN 5: KEBERSIHAN MALAM (EMBEDDED) === */}
                   {kebersihanSubTab === 'malam' && (
