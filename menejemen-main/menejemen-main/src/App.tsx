@@ -758,7 +758,7 @@ const filteredRiwayatKebersihan = useMemo(() => {
   
   // --- STATE PELANGGARAN SANTRI ---
 const [pelanggaranSubTab, setPelanggaranSubTab] = useState<'dashboard' | 'input' | 'laporan' | 'santri' | 'jamaah'>('dashboard');
-const [laporanPelanggaranSubTab, setLaporanPelanggaranSubTab] = useState<'detail' | 'halaqoh' | 'santri'>('detail');
+const [laporanPelanggaranSubTab, setLaporanPelanggaranSubTab] = useState<'detail' | 'halaqoh' | 'santri' | 'bulanan'>('detail');
 const [pelanggaranList, setPelanggaranList] = useState<any[]>([]);
 
   // Tambahkan state untuk filter Laporan Pelanggaran
@@ -3056,6 +3056,71 @@ const rekapSantriData = useMemo(() => {
     return Object.values(stats).sort((a, b) => b.totalKasus - a.totalKasus);
 }, [filteredPelanggaran]);
 
+  // 4. Rekap Bulanan Pelanggaran Santri (dari bulan pertama input hingga bulan saat ini, terbaru di bawah)
+const rekapBulananPelanggaran = useMemo(() => {
+    const validDates = pelanggaranList
+        .map(p => String(p.tanggal || '').slice(0, 10))
+        .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .sort();
+
+    if (validDates.length === 0) return [];
+
+    const [startYearStr, startMonthStr] = validDates[0].split('-');
+    const now = new Date();
+
+    let currYear = Number(startYearStr);
+    let currMonth = Number(startMonthStr) - 1; // 0-indexed
+    const endYear = now.getFullYear();
+    const endMonth = now.getMonth();
+
+    const totalSantriAktif = santriList.length || 1;
+    const hasil: Array<{
+        key: string;
+        bulan: string;
+        totalKasus: number;
+        santriMelanggar: number;
+        persentaseKetertiban: number;
+    }> = [];
+
+    while (currYear < endYear || (currYear === endYear && currMonth <= endMonth)) {
+        const key = `${currYear}-${String(currMonth + 1).padStart(2, '0')}`;
+        const bulanLabel = new Date(currYear, currMonth, 1).toLocaleDateString('id-ID', {
+            month: 'long',
+            year: 'numeric'
+        });
+
+        const kasusBulanIni = pelanggaranList.filter(p => String(p.tanggal || '').startsWith(key));
+        const totalKasus = kasusBulanIni.length;
+
+        const uniqueViolators = new Set(
+            kasusBulanIni.map(p => String(p.santri_id || p.nama || '').trim()).filter(Boolean)
+        );
+        const santriMelanggar = uniqueViolators.size;
+
+        // Persentase santri yang tertib (tidak tercatat melanggar) pada bulan tersebut
+        const persentaseKetertiban = Math.max(
+            0,
+            Math.min(100, ((totalSantriAktif - santriMelanggar) / totalSantriAktif) * 100)
+        );
+
+        hasil.push({
+            key,
+            bulan: bulanLabel,
+            totalKasus,
+            santriMelanggar,
+            persentaseKetertiban
+        });
+
+        currMonth++;
+        if (currMonth > 11) {
+            currMonth = 0;
+            currYear++;
+        }
+    }
+
+    return hasil;
+}, [pelanggaranList, santriList]);
+  
  // Fungsi Ekspor PDF Langsung Download
   const handleEksporPDF = () => {
     const element = document.getElementById('area-cetak-pdf');
@@ -6210,6 +6275,10 @@ const rekapSantriData = useMemo(() => {
                               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${laporanPelanggaranSubTab === 'santri' ? 'bg-white text-teal-700 shadow-sm border-b-2 border-teal-600' : 'text-slate-500 hover:text-slate-700'}`}>
                               Rekap Santri
                           </button>
+                        <button onClick={() => setLaporanPelanggaranSubTab('bulanan')} 
+                          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${laporanPelanggaranSubTab === 'bulanan' ? 'bg-white text-teal-700 shadow-sm border-b-2 border-teal-600' : 'text-slate-500 hover:text-slate-700'}`}>
+                          Rekap Bulanan
+                      </button>
                       </div>
                       
                       <div className="flex gap-2">
@@ -6318,6 +6387,14 @@ const rekapSantriData = useMemo(() => {
                                           <th className="px-5 py-4 min-w-[250px]">KETERANGAN</th>
                                       </tr>
                                   )}
+                                {laporanPelanggaranSubTab === 'bulanan' && (
+                                      <tr>
+                                          <th className="px-5 py-4 w-16">NO</th>
+                                          <th className="px-5 py-4">BULAN</th>
+                                          <th className="px-5 py-4">TOTAL KASUS</th>
+                                          <th className="px-5 py-4">PRESENTASE KETERTIBAN</th>
+                                      </tr>
+                                  )}
                               </thead>
                               <tbody className="divide-y divide-slate-100 text-slate-700">
                                   {/* 1. KONTEN DETAIL RIWAYAT */}
@@ -6414,6 +6491,22 @@ const rekapSantriData = useMemo(() => {
                                           </td>
                                       </tr>
                                   ))}
+                                {laporanPelanggaranSubTab === 'bulanan' && rekapBulananPelanggaran.map((b, i) => (
+                                    <tr key={b.key} className="hover:bg-slate-50">
+                                        <td className="px-5 py-4">{i + 1}</td>
+                                        <td className="px-5 py-4 font-bold text-slate-800">{b.bulan}</td>
+                                        <td className="px-5 py-4">
+                                            <span className={`font-bold px-3 py-1 rounded-lg text-[11px] ${b.totalKasus > 0 ? 'border border-amber-300 text-amber-700 bg-amber-50' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                                                {b.totalKasus} Kasus
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            <span className={`font-bold px-3 py-1 rounded-full text-[10px] ${b.persentaseKetertiban < 85 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                                                {b.persentaseKetertiban.toFixed(1)}%
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
                               </tbody>
                           </table>
                       </div>
